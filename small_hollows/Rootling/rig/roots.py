@@ -21,5 +21,12 @@ h=2.4; A=root('RootLance',lambda u:(h*(.18*u+.34*u*u)+.1*h*math.sin(u*5)*u,.1*h*
 def wr(u): e=min(1,u*1.5); e=e*e*(3-2*e); a=.3+4*u**1.1; return ((2.9-.85*e)*math.cos(a),(2.4-1.35*e)*math.sin(a),-.35+5*u)
 W=root('RootWrap',wr,.3,thorns=7,seed=.9,N=64); R=root('RootArch',lambda u:(1.7*(u-.5),.16*math.sin(u*9),-.34+1.1*math.sin(math.pi*u)),.17,True,3,.7)
 V,F,M=[],[],[]; cone(np.zeros(3),np.array([0,0,1.]),1.,.11,V,F,M,12); me=bpy.data.meshes.new('Thorn'); me.from_pydata(V,[],F); me.materials.append(BONE); me.shade_smooth(); me.update(); T=bpy.data.objects.new('Thorn',me); bpy.context.collection.objects.link(T)
-for i,o in enumerate((A,W,R,T)): o.location=(i*5,0,0); print(o.name,len(o.data.polygons),[round(x,2) for x in o.dimensions])
+def only(o,i,name):
+    """a copy of o with only the faces of material i: Roblox takes one material per mesh"""
+    me=o.data.copy(); import bmesh; b=bmesh.new(); b.from_mesh(me); bmesh.ops.delete(b,geom=[f for f in b.faces if f.material_index!=i],context='FACES'); [setattr(f,'material_index',0) for f in b.faces]; b.to_mesh(me); b.free(); m=o.data.materials[i]; me.materials.clear(); me.materials.append(m); me.name=name; q=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(q); return q
+bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=T; T.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.edge_face_add() if False else None; bpy.ops.uv.smart_project(); bpy.ops.object.mode_set(mode='OBJECT')
+G=[]
+for i,o in enumerate((A,W,R)):
+    n=o.name; o.name=n+'_src'; G+=[(i,only(o,0,n)),(i,only(o,1,n+'_Thorns'))]; bpy.data.objects.remove(o)
+for i,o in G+[(3,T)]: o.location=(i*5,0,0); print(o.name,len(o.data.polygons),[round(x,2) for x in o.dimensions])
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.fbx(filepath=H+'/../Rootling_roots.fbx',use_selection=True,global_scale=.01,apply_scale_options='FBX_SCALE_UNITS',mesh_smooth_type='FACE',add_leaf_bones=False)

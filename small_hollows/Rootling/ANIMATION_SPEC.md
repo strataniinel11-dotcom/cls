@@ -635,13 +635,14 @@ None.
 
 ## Root meshes
 
-`Rootling_roots.fbx` holds four effect meshes in studs. Import it once and clone the parts from a script.
+`Rootling_roots.fbx` holds four effect shapes in studs (seven meshes, because the thorns are separate). Import it once and clone the parts from a script.
 
 | Mesh | Size | Use |
 |---|---|---|
 | `RootLance` | 2.4 studs tall, starts 0.3 studs under the ground, leans one way | Stump March, Thorn Burst, Knuckle Drag slam, Buried Cero, Overgrowth. Turn it away from the creature. |
 | `RootWrap` | 4.7 studs tall spiral around its own middle | Root Snare. Place 8, turned 45 degrees apart, every second one mirrored. |
 | `RootArch` | 1.7 studs long hump | The humps that crawl under the sand in Root Snare and Buried Cero. |
+| `RootLance_Thorns`, `RootWrap_Thorns`, `RootArch_Thorns` | the bone thorns of each root | Separate meshes, because Roblox takes one material per mesh. Group each with its root in one Model right after importing, then move and scale the Model. |
 | `Thorn` | 1 stud long, 0.22 studs thick | Thorn Burst, and the long thorns while enraged. |
 
 To grow a root, start it one full height under the ground and tween it up in 5 frames (Back, Out). To take it away, tween it down in 14 frames (Quad, In).
