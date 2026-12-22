@@ -56,6 +56,14 @@ def build(src,D,NAME,J,skin,rigid,join={},spin=True,ren=lambda n:n,smooth=3,keep
             if len(idx): v=o.vertex_groups.new(name=x); [v.add([int(i)],float(W[i,j]),'REPLACE') for i in idx]
     for n,r in rigid.items():                                                # bone and claw: whole pieces follow one bone
         o=by[n]; V=[v.co[:] for v in o.data.vertices]
+        if isinstance(r,str) and r[0]=='=':                                  # '=Body': every loose piece copies the skin under its root, so it stays stuck to soft flesh
+            q=by[r[1:]]; Q=np.array([v.co[:] for v in q.data.vertices]); gn=[g.name for g in q.vertex_groups]
+            for I in islands(o.data):
+                P=np.array([V[i] for i in I]); d=np.linalg.norm(P[:,None]-Q[None],axis=2); near=np.argsort(d.min(0))[:8]; w={}
+                for i in near:
+                    for e in q.data.vertices[int(i)].groups: w[gn[e.group]]=w.get(gn[e.group],0)+e.weight/8
+                w=dict(sorted(w.items(),key=lambda t:-t[1])[:4]); t=sum(w.values()); [(o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add(I,x/t,'REPLACE') for b,x in w.items()]
+            continue
         for I in islands(o.data): c=np.mean([V[i] for i in I],0); b=r if isinstance(r,str) else r(c); (o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add(I,1.,'REPLACE')
     for o in ob: o.parent=None; o.modifiers.clear(); o.matrix_world=Matrix.Identity(4)
     for new,old in join.items():
