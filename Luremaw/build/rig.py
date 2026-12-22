@@ -53,6 +53,7 @@ def world(pose):
     for n in NAMES:
         b=BONES[n]; h=b['head']; m=np.eye(4); m[:3,:3]=q[n]; m[:3,3]=h-q[n]@h
         if n=='Root': m[:3,:3]=body(*pose.get('G',(0,0,0))); m[:3,3]=0; m[1,3]-=pose.get('fwd',0)/S; m[2,3]+=pose.get('up',0)/S
+        if n in('LeftLeg','RightLeg'): o=pose.get(n[0]+'o',(0,0)); m[1,3]-=o[0]/S; m[2,3]+=o[1]/S       # hip slides inside the fur (forward, up)
         M[n]=m if b['parent'] is None else M[b['parent']]@m
     return M
 _C={}
