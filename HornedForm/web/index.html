@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Horned Form VFX</title>
+<meta name="claude:search" content="Playable 3D preview of the horned evolution form effects: aura, four-hit slash combo, Horn Cannon beam, Rift Reaper slash ultimate, awakening, all R6 animations and sound effects on a plain R6 placeholder.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Anton;src:url(fonts/anton.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--ink:#0b0609;--bone:#f4ece4;--red:#e0121c;--hot:#ff8a2a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--bone);font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--bone);outline-offset:3px}
+.hud{position:fixed;transition:opacity .22s,transform .3s cubic-bezier(.2,.9,.3,1)}
+body:not(.go) .hud{opacity:0;pointer-events:none}
+/* move buttons: a torn ink plate with the real effect inside */
+#moves{right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:212px;height:212px}
+.mv{position:absolute;width:78px;height:78px;border-radius:50%;transition:transform .16s cubic-bezier(.2,1.6,.4,1),filter .2s}
+.mv i{position:absolute;inset:0;border-radius:50%;background:#160a0e center/cover;box-shadow:0 0 0 3px var(--ink),0 0 0 5px color-mix(in srgb,var(--red) 70%,#000),0 8px 18px #0009;overflow:hidden}
+.mv i::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff1f,inset 0 -14px 22px #000a}
+.mv kbd{position:absolute;right:-5px;top:-5px;min-width:24px;height:24px;padding:0 6px;border-radius:7px;background:var(--bone);color:var(--ink);font:15px/24px Anton,Impact,sans-serif;text-align:center}
+.mv.dn{transform:scale(.86)}
+.mv:hover{filter:brightness(1.18)}
+.mv.big{width:112px;height:112px;right:0;bottom:0}
+#b1{right:122px;bottom:0}#b2{right:104px;bottom:92px}#b3{right:14px;bottom:124px}
+#b1{right:124px;bottom:4px}#b2{right:98px;bottom:92px}#b3{right:8px;bottom:128px;width:70px;height:70px}
+.ab #moves{opacity:.0;transform:translateY(26px) scale(.92);pointer-events:none}
+.ab #joy{opacity:0;pointer-events:none}
+#joy{left:max(18px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#0b060955;box-shadow:inset 0 0 0 2px #f4ece433;touch-action:none}
+#joy i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:var(--bone);opacity:.82}
+@media (hover:hover) and (pointer:fine){#joy{display:none}}
+@media (hover:none){.mv kbd{display:none}}
+#tools{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:6px}
+#tools button{width:44px;height:44px;border-radius:12px;background:#0b0609a6;display:grid;place-items:center;transition:background .15s,color .15s,transform .15s}
+#tools button:active{transform:scale(.9)}
+#tools svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+#tools [aria-pressed=true]{background:var(--bone);color:var(--ink)}#tools [aria-pressed=true] svg{opacity:1}
+/* combo tag */
+#tag{left:max(22px,env(safe-area-inset-left));top:24%;font-family:Anton,Impact,sans-serif;line-height:.9;opacity:0;pointer-events:none;transform:rotate(-6deg);transform-origin:0 50%;transition:opacity .25s;padding:12px 40px 14px 18px;isolation:isolate}
+#tag::before,#tag::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--ink);clip-path:polygon(0 38%,9% 12%,34% 17%,61% 4%,100% 0,83% 27%,96% 44%,79% 58%,90% 88%,55% 82%,30% 100%,12% 84%,2% 92%,7% 62%)}
+#tag::before{background:var(--red);transform:translate(5px,6px) rotate(1.5deg)}
+#tag b{font-weight:400;font-size:clamp(56px,11vw,92px);font-variant-numeric:tabular-nums}
+#tag span{font-size:clamp(22px,4vw,34px);margin-left:8px;color:var(--hot)}
+#tag.on{opacity:1}#tag.big b{color:#fff}
+#title{position:fixed;left:50%;bottom:9%;font-family:Anton,Impact,sans-serif;font-size:clamp(40px,9.5vw,104px);line-height:1;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap;transform:translateX(-50%) skewX(-9deg);opacity:0;pointer-events:none;text-shadow:4px 5px 0 var(--red),8px 10px 0 var(--ink)}
+#title.on{animation:ti 1.65s cubic-bezier(.16,.9,.25,1) both}
+@keyframes ti{0%{opacity:0;transform:translateX(-86%) skewX(-26deg);clip-path:inset(-20% 100% -20% 0)}16%{opacity:1;transform:translateX(-51%) skewX(-9deg);clip-path:inset(-20% -10% -20% 0)}78%{opacity:1;transform:translateX(-49%) skewX(-9deg);clip-path:inset(-20% -10% -20% 0)}100%{opacity:0;transform:translateX(-36%) skewX(-20deg);clip-path:inset(-20% -10% -20% 100%)}}
+#start{position:fixed;inset:0;width:100%;display:grid;place-items:end center;padding-bottom:max(15vh,env(safe-area-inset-bottom));transition:opacity .35s}
+#start span{font:clamp(30px,7vw,52px)/1 Anton,Impact,sans-serif;text-transform:uppercase;padding:18px 34px 20px;background:var(--red);color:#fff;transform:skewX(-9deg);box-shadow:7px 8px 0 var(--ink);transition:transform .16s}
+#start:hover span{transform:skewX(-9deg) scale(1.05)}
+.go #start{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+#err{position:fixed;inset:auto 16px 16px;padding:12px 14px;border-radius:10px;background:var(--bone);color:var(--ink);display:none}
+@media (max-width:420px){#moves{transform-origin:100% 100%}}
+@media (prefers-reduced-motion:reduce){#title.on{animation-timing-function:steps(1)}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D arena with the horned form and a target"></canvas>
+<div id="tag" class="hud" aria-live="off"><b>0</b><span>HITS</span></div>
+<div id="title" aria-hidden="true"></div>
+<div id="tools" class="hud">
+<button id="day" aria-pressed="false" aria-label="Daylight" title="Daylight"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg></button>
+<button id="slow" aria-pressed="false" aria-label="Slow motion" title="Slow motion"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/></svg></button>
+<button id="cine" aria-pressed="true" aria-label="Cinematic camera" title="Cinematic camera"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="m15.5 11 6-3.5v9l-6-3.5"/></svg></button>
+<button id="snd" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5zM16 9a4.2 4.2 0 0 1 0 6M18.6 6.3a8 8 0 0 1 0 11.4"/></svg></button>
+</div>
+<div id="joy" class="hud" aria-hidden="true"><i></i></div>
+<div id="moves" class="hud">
+<button class="mv big" data-a="combo" aria-label="Slash combo"><i style="background-image:url(ui/combo.webp)"></i><kbd>J</kbd></button>
+<button class="mv" id="b1" data-a="beam" aria-label="Horn Cannon"><i style="background-image:url(ui/beam.webp)"></i><kbd>1</kbd></button>
+<button class="mv" id="b2" data-a="rift" aria-label="Rift Reaper"><i style="background-image:url(ui/rift.webp)"></i><kbd>2</kbd></button>
+<button class="mv" id="b3" data-a="aura" aria-label="Awakening, aura on or off"><i style="background-image:url(ui/aura.webp)"></i><kbd>R</kbd></button>
+</div>
+<button id="start"><span>Awaken</span></button>
+<div id="err" role="alert"></div>
+<script>addEventListener('error',function(e){if(!e.message)return;var b=document.getElementById('err');b.style.display='block';b.textContent='The 3D view could not start: '+e.message});</script>
+<script src="js/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/clips.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
