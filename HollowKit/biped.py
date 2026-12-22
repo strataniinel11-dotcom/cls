@@ -15,6 +15,7 @@ class Biped:
                 else: ax=nrm(np.cross(pts[1]-pts[0],nrm(np.array([-1. if S_=='L' else 1.,0.,0.])*1.0+np.array([0,.3,0]))))
                 L+=[(b,(.9,.7,.6)[i],i*.7,('curl',tuple(ax))) for i,b in enumerate(c)]
             if L: ch[S_+'f']=(('curl',(1,0,0)),L)
+            else: ch[S_+'f']=(None,[])
             for i,c in enumerate(arm.get('fingers',[])): T_['c%s%d'%(S_,i)]=(f(c[-1]),far(f(c[-1])))
             T_['w'+S_]=(A[2],tuple(r.head[r.i[A[2]]])); T_['e'+S_]=(A[1],tuple(r.head[r.i[A[1]]])); T_['a'+S_]=(A[0],tuple(r.head[r.i[A[0]]]))
             q=r.P[np.isin(own,[r.i[b] for b in ([A[2]]+[f(b) for c in arm.get('fingers',[]) for b in c])])]; T_['m'+S_]=(A[2],tuple(q.mean(0)))          # middle of the hand
