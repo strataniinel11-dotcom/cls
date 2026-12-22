@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Flying Hollows 3D</title>
+<meta name="claude:search" content="3D viewer for the Flying Hollows, four rigged flying creatures for a Roblox game: Winged Seeker, Sky Scuttler, Aerial Drifter and Garg-Flyer. Pick a creature, drag to turn it, zoom in, and slide between its rest pose and flight pose. Grey model-sheet look with bone skulls; model viewer, character turntable.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dedede,#26272b);--ink:light-dark(#232326,#ececee);--rule:light-dark(#9b9b9f,#5b5c63);--on:light-dark(#232326,#ececee);--onink:light-dark(#f2f2f2,#1d1e21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:16px max(3vw,16px) 0}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:800;margin:0}
+header p{margin:0}
+#stage{flex:1 1 auto;min-height:260px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}
+canvas:active{cursor:grabbing}
+#msg{position:absolute;inset:auto 0 45%;text-align:center;pointer-events:none}
+#tools{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding:0 max(3vw,16px) 8px}
+#tools label{display:flex;align-items:center;gap:10px;min-height:44px}
+input{accent-color:var(--on);font-size:16px}input[type=checkbox]{width:20px;height:20px}#pose{width:clamp(120px,24vw,240px)}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:0 16px;cursor:pointer}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--rule)}
+nav button{border:0;border-radius:0;padding:12px 10px 14px;text-align:center;line-height:1.25;font-size:14px}
+nav b{display:block;font-weight:800;font-size:clamp(15px,2vw,20px)}
+nav button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+:focus-visible{outline:3px solid #6d6699;outline-offset:-3px}
+@media(max-width:560px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button{padding:8px}}
+</style></head><body>
+<header><h1>Flying Hollows</h1><p id="facts">Loading the first model</p></header>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D model. Drag to turn, scroll or pinch to zoom."></canvas><div id="msg" role="status">Loading</div></div>
+<div id="tools"><label>Rest <input id="pose" type="range" min="0" max="100" value="0" aria-label="Pose, from rest to flight"> Flight</label><label><input id="scale" type="checkbox" checked>5-stud avatar for scale</label><label><input id="spin" type="checkbox">Turn slowly</label><button id="front">Front view</button></div>
+<nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>{
+const POSE={"seeker":{"Root":[42,0,0],"Head":[-30,0,0],"Jaw":[20,0,0],"WingUpper.L":[-34,0,-16],"WingUpper.R":[-34,0,22],"WingLower.L":[-14,0,-6],"WingFinger1A.L":[0,0,6],"Thigh.L":[-58,0,-4],"Shin.L":[44,0,0],"Foot.L":[-28,0,0],"Thigh.R":[-44,0,4],"Shin.R":[40,0,0],"Foot.R":[-30,0,0],"Tail1":[14,0,0],"Tail2":[8,0,0],"WingLower.R":[-14,0,6],"WingFinger1A.R":[0,0,-6]},"scuttler":{"Root":[58,0,0],"Head":[-48,0,0],"Abdomen1":[-10,0,0],"Abdomen2":[-14,0,0],"Abdomen3":[-16,0,0],"Mandible.L":[0,0,-10],"WingFore.L":[-62,0,-22],"WingFore.R":[-62,0,30],"WingHind.L":[-40,20,-18],"WingHind.R":[-40,-20,30],"LegFrontA.L":[-54,0,0],"LegFrontB.L":[24,0,0],"LegMidA.L":[-46,0,0],"LegMidB.L":[14,0,0],"LegHindA.L":[-34,0,0],"LegHindB.L":[26,0,0],"Antenna1.L":[-8,0,-6],"Mandible.R":[0,0,10],"LegFrontA.R":[-54,0,0],"LegFrontB.R":[24,0,0],"LegMidA.R":[-46,0,0],"LegMidB.R":[14,0,0],"LegHindA.R":[-34,0,0],"LegHindB.R":[26,0,0],"Antenna1.R":[-8,0,6]},"drifter":{"Root":[62,0,0],"Head":[-46,0,0],"Wing1.L":[0,16,0],"Wing2.L":[0,22,0],"Wing3.L":[0,18,0],"Tail2":[8,0,0],"Tail3":[10,0,0],"Tail4":[8,0,0],"Tail5":[-6,0,0],"TentacleA2":[-10,0,0],"TentacleA3":[-12,0,0],"TentacleB2":[12,0,0],"TentacleC2":[-14,0,0],"Wing1.R":[0,-16,0],"Wing2.R":[0,-22,0],"Wing3.R":[0,-18,0]},"garg":{"Root":[32,0,0],"Chest":[8,0,0],"Head":[-32,0,0],"Jaw":[4,0,0],"WingUpper.L":[-26,0,-10],"WingUpper.R":[-26,0,16],"WingLower.L":[-12,0,-4],"UpperArm.L":[-46,0,-4],"ForeArm.L":[-30,0,0],"UpperArm.R":[-20,0,4],"ForeArm.R":[-46,0,0],"Thigh.L":[-64,0,-6],"Shin.L":[48,0,0],"Foot.L":[-20,0,0],"Thigh.R":[-20,0,6],"Shin.R":[44,0,0],"Tail1":[30,0,0],"Tail2":[14,0,0],"Tail3":[12,0,0],"WingLower.R":[-12,0,4],"Foot.R":[-20,0,0]}};
+const L=[{id:'seeker',n:'Winged Seeker',t:'Avian / wyvern',f:'WingedSeeker.fbx',k:'54.3k',b:28,w:16,h:12.1},{id:'scuttler',n:'Sky Scuttler',t:'Insectoid / wasp',f:'SkyScuttler.fbx',k:'63.5k',b:34,w:11.3,h:9.5},{id:'drifter',n:'Aerial Drifter',t:'Cephalopod / ray',f:'AerialDrifter.fbx',k:'38.8k',b:27,w:13.2,h:11.7},{id:'garg',n:'Garg-Flyer',t:'Heavy bat / gargoyle',f:'GargFlyer.fbx',k:'72.3k',b:47,w:17.5,h:11}];
+const $=i=>document.getElementById(i),cv=$('c'),T=THREE,R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.5,300),ctl=new T.OrbitControls(cam,cv);
+R.outputEncoding=T.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio,2));ctl.enableDamping=true;ctl.minDistance=6;ctl.maxDistance=120;ctl.autoRotateSpeed=1.6;
+scene.add(new T.AmbientLight(0xffffff,.80));const key=new T.DirectionalLight(0xffffff,.42);key.position.set(-6,12,14);scene.add(key);const rim=new T.DirectionalLight(0xffffff,.22);rim.position.set(8,8,-12);scene.add(rim);
+// the sheet's 5-stud avatar
+const av=new T.Group(),mt=new T.MeshLambertMaterial({color:0x9aa0a8});for(const[x,y,w,h,d]of[[-.5,1,.98,2,1],[.5,1,.98,2,1],[0,3,2,2,1],[-1.5,3,.98,2,1],[1.5,3,.98,2,1],[0,4.55,1.1,1.1,1.1]]){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mt);m.position.set(x,y,0);av.add(m)}scene.add(av);
+const got={};let cur=null,item=null,blend=0,want=0;
+const ax=(x,y,z,a)=>new T.Quaternion().setFromAxisAngle(new T.Vector3(x,y,z),a*Math.PI/180);
+function rig(o,id){const bones=[];o.updateMatrixWorld(true);const by={};o.traverse(b=>{if(b.isBone)by[b.name.replace(/[^A-Za-z0-9]/g,'')]=b});
+ for(const k in POSE[id]){const b=by[k.replace('.','')];if(!b)continue;const[p,t,l]=POSE[id][k],q=ax(0,0,-1,l).multiply(ax(0,1,0,t)).multiply(ax(1,0,0,p)),w=b.getWorldQuaternion(new T.Quaternion()),r=b.quaternion.clone();bones.push([b,r,r.clone().multiply(w.clone().invert().multiply(q).multiply(w))])}return bones}
+function view(front){const s=$('stage').getBoundingClientRect(),a=s.width/Math.max(s.height,1),sc=$('scale').checked,w=item.w+(sc?7:1),h=item.h+(want?7:1.5),d=Math.max(h/2,w/2/a)/Math.tan(cam.fov*Math.PI/360)+3,c=new T.Vector3(sc?-2.2:0,item.h/2+(want?1.6:0),0);ctl.target.copy(c);const z=front?0:want?.85:0;cam.position.set(c.x+Math.sin(z)*d,c.y+d*.06,Math.cos(z)*d)}
+function show(i){item=i;history.replaceState?.(null,'','#'+i.id);for(const b of $('nav').children)b.setAttribute('aria-pressed',b.dataset.id===i.id);if(cur)scene.remove(cur.o);cur=null;av.position.set(-i.w/2-2.6,0,0);
+ $('facts').textContent=`${i.n}: ${i.w} studs wide, ${i.h} tall, ${i.k} triangles, ${i.b} bones. File: ${i.f}`;view(false);
+ if(got[i.id]){cur=got[i.id];scene.add(cur.o);$('msg').textContent='';return}
+ $('msg').textContent='Loading '+i.n;new T.GLTFLoader().load(i.id+'.glb',g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;const map=m.material.map;map.anisotropy=8;const gl=i.id==='scuttler'&&/Wing/.test(m.name);m.material=new T.MeshLambertMaterial({map,skinning:true,transparent:gl,opacity:gl?.75:1})}});got[i.id]={o,b:rig(o,i.id)};if(item===i){cur=got[i.id];scene.add(o);$('msg').textContent=''}},e=>{if(item===i&&e.loaded)$('msg').textContent=`Loading ${i.n}, ${(e.loaded/1e6).toFixed(1)} MB`},()=>{if(item===i)$('msg').textContent='This model did not load. Reload the page to try again.'})}
+$('nav').innerHTML=L.map(i=>`<button data-id="${i.id}"><b>${i.n}</b>${i.t}</button>`).join('');
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(L.find(i=>i.id===b.dataset.id))};
+$('pose').oninput=e=>{const was=want;want=e.target.value/100;if(!was&&want)view(false)};$('scale').onchange=e=>{av.visible=e.target.checked;view(false)};$('spin').onchange=e=>{ctl.autoRotate=e.target.checked};$('front').onclick=()=>view(true);
+cv.onkeydown=e=>{const d={ArrowLeft:-.15,ArrowRight:.15}[e.key];if(d){const v=cam.position.clone().sub(ctl.target).applyAxisAngle(new T.Vector3(0,1,0),d);cam.position.copy(ctl.target).add(v);e.preventDefault()}};
+const fit=new ResizeObserver(()=>{const s=$('stage').getBoundingClientRect();if(!s.height)return;R.setSize(s.width,s.height,false);cam.aspect=s.width/s.height;cam.updateProjectionMatrix();if(item)view(false)});fit.observe($('stage'));
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+function tick(){blend+=(want-blend)*(still.matches?1:.18);if(cur)for(const[b,r,p]of cur.b)b.quaternion.copy(r).slerp(p,blend);ctl.update();R.render(scene,cam);requestAnimationFrame(tick)}
+addEventListener('hashchange',()=>{const i=L.find(i=>'#'+i.id===location.hash);if(i&&i!==item)show(i)});
+show(L.find(i=>'#'+i.id===location.hash)||L[0]);tick()
+}</script></body></html>
