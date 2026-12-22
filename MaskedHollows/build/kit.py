@@ -66,13 +66,14 @@ def raster(uv,T,R,AT):
         X,Y=np.meshgrid(np.arange(x0,x1+1)+.5,np.arange(y0,y1+1)+.5); w1=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/d; w2=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/d; w0=1-w1-w2; e=.35/max(1,np.sqrt(abs(d))); i=(w0>=-e)&(w1>=-e)&(w2>=-e)
         if i.any(): yy,xx=np.where(i); out[yy+y0,xx+x0]=np.stack([w0,w1,w2],-1)[i]@AT[t]; m[yy+y0,xx+x0]=True
     return out,m
+SLIV=1.5
 def texels(n,R,probe=False):
     from pack import loops
     V,N,AT,PT,F,UV=loops(n); T=[];L=[];FI=[];k=0
     for fi,f in enumerate(F):
         for j in range(1,len(f)-1): FI.append(fi); T.append((f[0],f[j],f[j+1])); L.append((k,k+j,k+j+1))
         k+=len(f)
-    T,L,FI=A(T),A(L),A(FI); at=np.concatenate([V[T],N[T],AT[T],np.repeat(PT[T[:,0]][:,None,None],3,1)],-1); uv=UV[L]*R; o,m=raster(uv,T,R,at); c=np.clip(uv.mean(1).astype(int),0,R-1); ua=np.abs((uv[:,1,0]-uv[:,0,0])*(uv[:,2,1]-uv[:,0,1])-(uv[:,2,0]-uv[:,0,0])*(uv[:,1,1]-uv[:,0,1]))/2; a3=np.linalg.norm(np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]),axis=1)/2; bad=(np.linalg.norm(o[c[:,1],c[:,0],:3]-V[T].mean(1),axis=1)>.05+2.2*np.sqrt(a3/np.maximum(ua,1e-6)))&(2*ua/np.linalg.norm(uv-np.roll(uv,1,axis=1),axis=-1).max(1)>1.5); print(n,'overlapping triangles',bad.sum(),flush=True)
+    T,L,FI=A(T),A(L),A(FI); at=np.concatenate([V[T],N[T],AT[T],np.repeat(PT[T[:,0]][:,None,None],3,1)],-1); uv=UV[L]*R; o,m=raster(uv,T,R,at); c=np.clip(uv.mean(1).astype(int),0,R-1); ua=np.abs((uv[:,1,0]-uv[:,0,0])*(uv[:,2,1]-uv[:,0,1])-(uv[:,2,0]-uv[:,0,0])*(uv[:,1,1]-uv[:,0,1]))/2; a3=np.linalg.norm(np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]),axis=1)/2; bad=(np.linalg.norm(o[c[:,1],c[:,0],:3]-V[T].mean(1),axis=1)>.05+2.2*np.sqrt(a3/np.maximum(ua,1e-6)))&(2*ua/np.linalg.norm(uv-np.roll(uv,1,axis=1),axis=-1).max(1)>SLIV); print(n,'overlapping triangles',bad.sum(),flush=True)
     if probe: return FI[bad]
     assert bad.sum()==0,'uv overlap'; return o,m
 def light(N,d=(-.38,-.50,.78),wrap=.35):

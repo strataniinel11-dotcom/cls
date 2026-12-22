@@ -111,9 +111,10 @@ def hole(c,r,y0=-99,y1=99,axis=(0,1,0),fun=0.):
     f.lo=A([-1e3]*3); f.hi=A([1e3]*3); return f
 class Part:
     def __init__(s,name,fn,mat='flesh',bone=None,k=.6,op='+',lid=None,sym=True): s.name=name; s.fn=fn; s.mat=mat; s.bone=bone; s.k=k; s.op=op; s.lid=lid or (mat if mat=='flesh' else name); s.sym=sym
+CARE_INV,CARE_F=True,.1
 class Group:
     """parts melted into one mesh"""
-    def __init__(s,name,parts,h=.6,tris=9500,sym=True,hide=None,ang=58,floor=True,warp=None,grow=0): s.name=name; s.parts=parts; s.h=h; s.tris=tris; s.sym=sym; s.hide=hide; s.ang=ang; s.floor=floor; s.warp=warp; s.grow=grow
+    def __init__(s,name,parts,h=.6,tris=9500,sym=True,hide=None,ang=58,floor=True,warp=None,grow=0,care=None): s.care=care; s.name=name; s.parts=parts; s.h=h; s.tris=tris; s.sym=sym; s.hide=hide; s.ang=ang; s.floor=floor; s.warp=warp; s.grow=grow
     def ev(s,p,P,Q): return p.fn(Q if p.sym else P)
     def field(s,P):
         P=np.asarray(P,float); sh=P.shape[:-1]; P=P.reshape(-1,3); Z0=P[:,2]; P=P if s.warp is None else s.warp(P); Q=P*[1,1,1]; Q[:,0]=np.abs(Q[:,0]); d=None
@@ -151,7 +152,9 @@ def build(g,out):
     k,l=cc(cm((np.ones(len(t)*2),(t[:,[0,1]].ravel(),t[:,[1,2]].ravel())),shape=(len(v),)*2),directed=False); c=np.bincount(l[t[:,0]],minlength=k); t=t[c[l[t[:,0]]]>60]; us=np.unique(t); ix=np.full(len(v),-1); ix[us]=np.arange(len(us)); v=v[us]; t=ix[t]
     want=g.tris
     for go in range(4):                              # thin the closed form, then drop what the body hides
-        m=bpy.data.meshes.new('s'); m.from_pydata(v.tolist(),[],t.tolist()); ob=bpy.data.objects.new('s',m); bpy.context.scene.collection.objects.link(ob); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active=ob; dm=ob.modifiers.new('d','DECIMATE'); dm.ratio=min(1,want/len(t)); bpy.ops.object.modifier_apply(modifier='d')
+        m=bpy.data.meshes.new('s'); m.from_pydata(v.tolist(),[],t.tolist()); ob=bpy.data.objects.new('s',m); bpy.context.scene.collection.objects.link(ob); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active=ob; dm=ob.modifiers.new('d','DECIMATE'); dm.ratio=min(1,want/len(t))
+        if g.care is not None: vg=ob.vertex_groups.new(name='care'); vg.add(np.where(g.care(v))[0].tolist(),1.,'REPLACE'); dm.vertex_group='care'; dm.vertex_group_factor=CARE_F; dm.invert_vertex_group=CARE_INV      # keep fine rims fine
+        bpy.ops.object.modifier_apply(modifier='d')
         if g.hide is not None:
             q=A([p.co[:] for p in ob.data.vertices]); b=par(g.hide,q)<0; T=A([list(p.vertices) for p in ob.data.polygons]); keep=~b[T].all(1); T=T[keep]; us=np.unique(T); ix=np.full(len(q),-1); ix[us]=np.arange(len(us)); m2=bpy.data.meshes.new('s2'); m2.from_pydata(q[us].tolist(),[],ix[T].tolist()); ob.data=m2
         n_=len(ob.data.polygons); print('pass',go,'want',round(want),'got',n_,flush=True)

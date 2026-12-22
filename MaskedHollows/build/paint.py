@@ -32,6 +32,8 @@ def job(c,M,g,q,ao):
         pl=A([M.MF(u,v) for u,v in pts]); pp=np.stack([np.abs(Q[:,0]),Q[:,2]],-1); f=poly2(pp,pl); e=np.minimum(np.linalg.norm(pp-pl[0],axis=1),np.linalg.norm(pp-pl[-1],axis=1)); k=SM(.25,-.25,f-w*SM(-.3,3.5,e)-.12*n2)*SM(.05,.3,-N[:,1]); col=mix(col,ramp(tone(tb-.02,6),BONE)*A([.93,.88,.93]),k*.82)
     # ink
     lid=g_((d2-d)+.10*n2,.50)*(d2-d<4); ink=np.maximum(ink,.95*lid*np.where(ri,.45,1)); ink=np.maximum(ink,np.where(flesh,.80*g_(gap+.10*n2,.62)*SM(-.01,.11,-cv+.02*n1),.50*SM(.42,1.1,-cv)))
+    if flesh.any():           # sinew: long thin lines running down the muscles
+        sv=strokes(P,N,(.10,.12,1),9,1); ink=np.maximum(ink,.42*flesh*g_(sv-.18,.055)*SM(.05,.6,noise(P,12,2))*SM(.5,1.6,gap)*SM(9,14,np.abs(Q[:,0])))
     ink=np.maximum(ink,.95*SM(.95,.25,x+.12*n2)*np.where((mats=='horn')&(g.name=='Head'),.25,1))
     if (~flesh).any() and g.name in('Armor','Head','Fists'):
         big=np.isin(mats,['bone']); cr=np.abs(noise(P+1.5*np.stack([n2,n2,n2],-1)*.12,14,1)+.15); ms=SM(.95,1.35,noise(P,13,3)); ink=np.maximum(ink,.55*big*g_(cr,.014)*ms*SM(.55,.15,np.abs(cv)))      # hairline cracks
@@ -55,4 +57,5 @@ if __name__=='__main__':
     c,gn=sys.argv[1:3]; M=importlib.import_module(c); g=[q for q in M.G if q.name==gn][0]; n=f'{c}_{gn}'; Z=np.load(W+n+'_probe.npz'); m=Z['m']; R=m.shape[0]; ao=np.load(W+f'ao_{n}.npy'); k=1024*R//1024//1024 or 1; yy,xx=np.where(m)
     cov=np.zeros((1024,1024),bool); cov[(yy*1024//R),(xx*1024//R)]=True; hole_=np.zeros_like(cov); f=~m; import skimage.morphology as mo; full=m if R==1024 else m.reshape(1024,2,1024,2).all((1,3)); ii=edt(~full,return_distances=False,return_indices=True); ao=ao[ii[0],ii[1]]; ao=gf(ao*full,1.)/np.maximum(gf(full*1.,1.),1e-3)*full+ao*(~full); ao=ao[ii[0],ii[1]]; a=mc(ao,[(yy+.5)*1024/R-.5,(xx+.5)*1024/R-.5],order=1,mode='nearest')
     F=[Z[k_] for k_ in('P','N','pid','d','d2','d3','C','curv','x','s')]; B=300000; col=np.concatenate([job(c,M,g,[f_[i:i+B] for f_ in F],a[i:i+B]) for i in range(0,len(a),B)]); assert np.isfinite(col).all()
-    im=np.zeros((R,R,3)); im[m]=np.clip(col,0,255); ix=edt(~m,return_distances=False,return_indices=True); im=im[ix[0],ix[1]]; os.makedirs(TX,exist_ok=True); Image.fromarray(im[::-1].round().astype(np.uint8)).save(TX+f'{M.NAME}_{gn}_Color.png'); print(n,'painted',round(m.mean(),2),flush=True)
+    im=np.zeros((R,R,3)); im[m]=np.clip(col,0,255); ix=edt(~m,return_distances=False,return_indices=True); im=im[ix[0],ix[1]]
+    os.makedirs(TX,exist_ok=True); Image.fromarray(im[::-1].round().astype(np.uint8)).save(TX+f'{M.NAME}_{gn}_Color.png'); print(n,'painted',round(m.mean(),2),flush=True)
