@@ -5,8 +5,8 @@ SW=lambda b:b[:-2]+'.R' if b.endswith('.L') else b
 BAT=dict(v=[('WingUpper.L',.72),('WingLower.L',.30,1.5),('WingFinger1A.L',.22,3),('WingFinger2A.L',.22,3.4),('WingFinger3A.L',.16,3.6),('WingFinger1B.L',.30,5),('WingFinger2B.L',.30,5.4),('WingFinger3B.L',.24,5.6)],
  x=[('WingUpper.L',(-.34,.10)),('WingLower.L',(-.10,.05)),('WingFinger1A.L',(-.72,0)),('WingFinger1B.L',(-.42,0)),('WingFinger2A.L',(-.48,0)),('WingFinger2B.L',(-.10,0)),('WingFinger3A.L',(-.16,0)),('WingFinger3B.L',(.02,0))])
 class Flyer:
-    def __init__(s,npz,torso,neck,jaw=None,wings=BAT,leg=None,tail=None,spine=[],extra={},springs=[],tips={},lag={},root='Root',per=48,fly=1.6,amp=34,fold=38,sweep=6,gap=.06,jawspring=.5,ride=1.,xs=()):
-        r=s.r=Rig(npz); own=r.owner(); s.S=[]; s.per=per; s.ride=ride; s.amp=amp; s.foldamt=fold; s.sw=sweep; s.far=far=lambda b,c=None:(lambda q:tuple(q[np.linalg.norm(q-(r.head[r.i[b]] if c is None else c),axis=1).argmax()]))(r.P[own==r.i[b]])
+    def __init__(s,npz,torso,neck,jaw=None,wings=BAT,leg=None,tail=None,spine=[],extra={},springs=[],tips={},lag={},root='Root',per=48,fly=1.6,amp=34,fold=38,sweep=6,gap=.06,jawspring=.5,ride=1.,waves=()):
+        r=s.r=Rig(npz); own=r.owner(); s.S=[]; s.per=per; s.ride=ride; s.waves=waves; s.amp=amp; s.foldamt=fold; s.sw=sweep; s.far=far=lambda b,c=None:(lambda q:tuple(q[np.linalg.norm(q-(r.head[r.i[b]] if c is None else c),axis=1).argmax()]))(r.P[own==r.i[b]])
         ch=dict(go=('pos',root),go_yaw=('body',[(root,1)]),p=('pos',torso),b=('body',[(torso,1)]+spine),n=('body',neck),fa=(None,[])); T_={}
         ch['j']=('body',[(jaw,1)]) if jaw else (None,[])
         for S_ in 'LR':
@@ -16,6 +16,8 @@ class Flyer:
                 for i,(b,(up,fw)) in enumerate(wings['x']): ch[S_+'y%d'%i]=('wing',[(f(b),1)])
                 e=f(wings.get('tip',wings['v'][-3 if wings is BAT else -1][0])); T_['v'+S_]=(e,far(e)); e=f(wings['v'][min(1,len(wings['v'])-1)][0]); T_['w'+S_]=(e,tuple(r.head[r.i[f(wings.get('wrist','WingFinger1A.L'))]]) if wings is BAT else far(e))
             for q,b in zip('tkf',leg or []): ch[S_+q]=('limb',[(f(b),1)])
+            for i,(b,am,ph) in enumerate(waves): ch[S_+'z%d'%i]=('wing',[(f(b),1)])
+            if not leg: ch.update({S_+q:(None,[]) for q in 'tkf'})
             if leg: e=f(leg[-1]); q=r.P[np.isin(own,[r.i[e]]+r.kids[r.i[e]])]; T_['f'+S_]=(e,tuple([q[:,0].mean(),q[:,1].min()*.6+q[:,1].mean()*.4,q[:,2].min()])); T_['k'+S_]=(f(leg[1]),tuple(r.head[r.i[f(leg[1])]])); springs=springs+[dict(bones=[f(b) for b in leg],f=4.2,z=.42,drag=.9,amt=.55)]
         if tail: ch['tail']=('tail',tail); springs=springs+[dict(bones=[b[0] for b in tail],f=3.2,z=.42,drag=1.1,amt=.8)]; T_['tail']=(tail[-1][0],far(tail[-1][0]))
         if jaw and jawspring: springs=springs+[dict(bones=[jaw],f=7,z=.35,drag=.1,amt=jawspring,end=tuple(np.array(far(jaw))-r.head[r.i[jaw]]))]
@@ -27,6 +29,7 @@ class Flyer:
         g=C['fa'][:,0]*a; h=g*s.ride; u=w+.45*np.sin(w); st=np.cos(u); lift=np.maximum(0,np.sin(u+.35))**1.4
         for S_ in 'LR':
             if S_+'v' in C: C[S_+'v'][:,1]+=-g*s.amp*st+g*s.sw; C[S_+'v'][:,0]+=g*7*np.sin(u); C[S_+'v'][:,2]+=g*9*np.sin(u); C[S_+'x'][:,0]+=g*fold*s.foldamt*(1-(1-st)/2)**1*0+g*fold*s.foldamt*np.maximum(0,-np.sin(u))**1.2
+            for i,(b,am,ph) in enumerate(s.waves): z_=w-ph; z_=z_+.35*np.sin(z_); C[S_+'z%d'%i][:,1]-=g*am*np.cos(z_); C[S_+'z%d'%i][:,2]+=g*am*.3*np.sin(z_)
             if S_+'t' in C: C[S_+'t'][:,0]+=h*4*np.sin(u-1+(.5 if S_=='L' else 0)); C[S_+'k'][:,0]+=h*5*np.sin(u-1.6)
         C['p'][:,2]+=-h*bob*np.sin(u-.5); C['b'][:,0]+=h*body*3*np.cos(u-.9); C['n'][:,0]-=h*body*2.6*np.cos(u-1.2)
         if 'tail' in C: C['tail'][:,0]+=h*6*np.sin(u-1.8)
