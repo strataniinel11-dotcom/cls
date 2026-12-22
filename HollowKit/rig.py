@@ -34,7 +34,7 @@ def turn(kind,v,s=1):
     if kind=='wing': return Ry(-g(0)*s)@Rz(-g(1)*s)@Rx(-g(2))
     if kind=='tail': return Rz(-g(1)*s)@Rx(g(0))@Ry(g(2)*s)
     if kind[0]=='hang':                                    # a hanging arm that points away from the middle at angle kind[1]: curl outward, curl sideways
-        a=kind[1]*D; o=np.array([np.cos(a),np.sin(a),0]); return rod(np.cross([0,0,-1],o),g(0))@rod(o,g(1))
+        a=kind[1]*D; o=np.array([np.cos(a),np.sin(a),0]); return rod(np.cross([0,0,-1],o),g(0))@rod(o,g(1)*s)
     raise KeyError(kind)
 class Rig:
     def __init__(s,z):

@@ -18,7 +18,7 @@ class Kit:
     DEF=dict(pos=3,body=3,limb=4,wing=3,tail=3,hang=2,leg=7)
     def __init__(s,npz,ch,legs={},springs=[],lag={},tips={},body=None,floor=None):
         s.r=Rig(npz); s.ch=ch; s.legs=legs; s.springs=springs; s.lag=lag; s.tips=tips; s.body=body; s.floor=floor or {}; s.out={}; s.info={}; s.dim={}
-        for n,(kd,to) in ch.items(): s.dim[n]=s.DEF[kd if isinstance(kd,str) else kd[0]]
+        for n,(kd,to) in ch.items(): s.dim[n]=3 if kd is None else s.DEF[kd if isinstance(kd,str) else kd[0]]
         for n,l in legs.items():
             s.dim[n]=7; r=s.r; l['s']=SIDE(n); u,k,e=[r.i[x] for x in(l['up'],l['lo'],l['end'])]; l.update(ui=u,ki=k,ei=e,ti=r.i[l['toe']] if l.get('toe') else None); a,b=r.head[k]-r.head[u],r.head[e]-r.head[k]; l['a'],l['b']=a,b; l['la'],l['lb']=np.linalg.norm(a),np.linalg.norm(b); c=a+b; l['c']=c; l['lc']=np.linalg.norm(c)
             x=np.cross(a,b); l['n']=nrm(x) if 'bend' not in l else nrm(np.cross(nrm(c),nrm(np.asarray(l['bend'],float)*[l['s'],1,1])))*-1
@@ -79,7 +79,7 @@ class Kit:
     def desc(s,b): 
         o=[b]; [o.append(j) for i in o for j in s.r.kids[i]]; return sorted(o)
     # ---------- one clip
-    def bake(s,name,keys,N,loop=False,post=None,gait=None,settle=True,ground=True,speed=0,smooth=.6,spring=1.,wind=None):
+    def bake(s,name,keys,N,loop=False,post=None,gait=None,settle=True,ground=True,speed=0,smooth=.6,spring=1.,wind=None,spin=None):
         s.pre={}; r=s.r; C=s.curves(keys,N,loop); F=N if loop else N+1; f=np.arange(F)
         for n in s.ch: C.setdefault(n,np.zeros((F,s.dim[n])))
         for n in s.legs: C.setdefault(n,np.tile(s.fill({},n),(F,1)))
@@ -87,6 +87,7 @@ class Kit:
         if post: post(C,f)
         R=np.tile(np.eye(3),(F,r.n,1,1)); t=np.zeros((F,r.n,3))
         for n,(kd,to) in s.ch.items():
+            if kd is None: continue
             if kd=='pos': k=r.i[to]; t[:,k]+=np.stack([C[n][:,1],-C[n][:,0],C[n][:,2]],-1); continue
             for q in to:
                 b,w=q[0],q[1]; v=C[n]*w
@@ -112,7 +113,10 @@ class Kit:
                 if drop.max()<.004: break
                 t[:,bk,2]-=np.maximum(gf(mxf(drop,3,mode=mode),1.4,mode=mode),drop*.9)
         W,X=solve(t)
+        U=Rz(-C[spin][:,1]) if spin else None                               # a spinning body: springs work in the frame that turns with it
+        if spin: o=X[:,bk].copy(); W=U[:,None]@W; X=ap(U[:,None],X-o[:,None])+o[:,None]
         for sp in s.springs: s.spring(W,X,sp,loop,spring,speed,wind)
+        if spin: W=T(U)[:,None]@W; X=ap(T(U)[:,None],X-o[:,None])+o[:,None]
         s.refk(W,X,t,R); over={}
         for n in s.legs: o=s.ik(W,X,n,C[n],root,None); over[n]=round(float(o.max()),2)
         Lq=r.local(W)
@@ -125,6 +129,9 @@ class Kit:
             W,X=r.fk(Lq,t)
             for n in s.legs: s.ik(W,X,n,C[n],root,None)
             Lq=r.local(W)
+        if ground and bk is not None and not s.legs:                       # trailing parts must not sink in after the springs either
+            up=np.maximum(0,s.floor.get('gap',.06)*.5-r.skin(W,X,s.cloud)[:,:,2].min(1))
+            if up.max()>.01: up=np.maximum(gf(mxf(up,7,mode=mode),2.2,mode=mode),up); t[:,bk,2]+=up; W,X=r.fk(Lq,t)
         s.out[name]=dict(L=Lq,t=t,W=W,X=X,C=C,loop=loop,N=N,speed=speed,keys=[(k.f,k.n) for k in keys if k.n]); lz=r.skin(W,X,s.cloud)[:,:,2].min(1); s.info[name]=dict(over={k:v for k,v in over.items() if v>.02},low=round(float(lz.min()),2),at=int(lz.argmin())); return s.out[name]
     def foot(s,n,V,root,H):
         """where the ankle goes and how it is turned, from the foot channel"""
