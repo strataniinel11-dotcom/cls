@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beastmast animation preview</title>
+<meta name="claude:search" content="Playable 3D animation preview of Beastmast, a huge armored four-legged hollow with a tusked bone mask and a double cero. Pick a movement or attack, play, slow down or scrub the timeline, turn effects, hitboxes and the enraged state on or off, and orbit the camera. Also known as an animation viewer, moveset showcase or enemy attack preview.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#6d7280;--deep:#13141b;--pan:#22242f;--ink:#f3f1ea;--dim:#a9adbb;--s:#c9c3b2;--a:#c4202b;--l:#8f97ad;--r:#4b5063}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}body{background:var(--deep);color:var(--ink);font:500 15px/1.3 Barlow,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#view{flex:1;position:relative;min-height:0;background:var(--bg);touch-action:none}canvas{display:block;width:100%;height:100%;outline:0}
+#cut{position:absolute;inset:0;background:#0b0c11;opacity:0;pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;color:#f0ebdc;font:700 26px "Barlow Condensed",sans-serif}#load i{display:block;width:240px;height:8px;background:#0003}#load b{display:block;height:100%;width:0;background:var(--a)}
+h1{position:absolute;left:18px;top:12px;margin:0;font:700 clamp(26px,4vw,40px)/1 "Barlow Condensed","Arial Narrow",sans-serif;color:#f0ebdc;pointer-events:none}
+#rage{position:absolute;left:18px;top:clamp(42px,5vw,56px);font:700 20px "Barlow Condensed",sans-serif;color:#ff5a4e}
+#cam{position:absolute;right:12px;top:12px;display:flex;gap:4px}
+button{font:inherit;color:inherit;background:var(--pan);border:0;min-height:44px;padding:0 14px;cursor:pointer}button:hover{background:#323545}button:focus-visible{outline:2px solid var(--l);outline-offset:-2px}button[aria-pressed=true]{background:var(--ink);color:#13141b}
+#cam button{background:#22242fe6}#cam button[aria-pressed=true]{background:var(--ink)}
+#dock{padding:10px max(14px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+#moves{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}#moves button{flex:none}#moves .atk{box-shadow:inset 0 -3px var(--a)}#moves .first{margin-left:10px}
+#row{display:flex;gap:12px;align-items:center}#play{width:52px;padding:0;display:grid;place-items:center;background:var(--a);color:#fff;flex:none}#play svg{width:22px;height:22px;fill:currentColor}
+#tl{flex:1;position:relative;height:44px;cursor:ew-resize;touch-action:none}#bar{position:absolute;inset:0 0 14px;display:flex;gap:2px}#bar div{overflow:hidden;white-space:nowrap;padding:5px 7px;color:#13141b;font-weight:600;font-size:14px;line-height:20px;container-type:inline-size}#bar .a,#bar .r{color:#fff}.s{background:var(--s)}.a{background:var(--a)}.l{background:var(--l)}.r{background:var(--r)}@container(max-width:44px){#bar span{display:none}}
+#keys i{position:absolute;bottom:2px;width:8px;height:8px;margin-left:-4px;background:var(--dim);transform:rotate(45deg)}#keys i.on{background:var(--ink)}
+#head{position:absolute;top:-4px;bottom:8px;width:3px;margin-left:-1px;background:var(--ink);pointer-events:none}
+#num{flex:none;width:104px;text-align:right;font:700 28px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}#num small{display:block;font:500 13px Barlow,sans-serif;color:var(--dim);margin-top:3px}
+#opt{display:flex;flex-wrap:wrap;gap:4px 14px}#opt div{display:flex;gap:2px}#opt [hidden]{display:none}
+#pose{color:var(--dim);align-self:center}
+@media(max-width:640px){#cam{top:auto;bottom:8px;left:12px;right:auto}#num{width:64px;font-size:22px}#num small{display:none}#row{gap:8px}#pose{display:none}button{padding:0 11px}#cam button{padding:0 10px}#bar span{font-size:13px}#opt{gap:4px 8px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body>
+<div id="view"><canvas id="c" tabindex="0" aria-label="3D view of the hollow. Drag to turn, scroll or pinch to zoom."></canvas><h1 id="name">Beastmast</h1><div id="rage" hidden>Enraged</div>
+<div id="cam"><button data-c="side" aria-pressed="true">Side</button><button data-c="front">Front</button><button data-c="player">Player</button><button data-c="far">Far</button></div><div id="cut"></div><div id="load"><span id="msg">Loading Beastmast</span><i><b id="pr"></b></i></div></div>
+<div id="dock"><div id="moves" role="group" aria-label="Animations"></div>
+<div id="row"><button id="play" aria-label="Play or pause"></button><div id="tl" role="slider" tabindex="0" aria-label="Frame"><div id="bar"></div><div id="keys"></div><div id="head"></div></div><div id="num"><span id="fr">0</span><small id="sec"></small></div></div>
+<div id="opt"><div role="group" aria-label="Speed"><button data-s="0.25">¼×</button><button data-s="0.5">½×</button><button data-s="1" aria-pressed="true">1×</button></div>
+<div><button id="tfx" aria-pressed="true">Effects</button><button id="thb" aria-pressed="false">Hitboxes</button><button id="trg" aria-pressed="false">Enraged</button><button id="tal" aria-pressed="false">Play all</button></div>
+<div id="hm" role="group" aria-label="Result"><button data-h="1" aria-pressed="true">Hit</button><button data-h="0" aria-pressed="false">Miss</button></div><span id="pose"></span></div></div>
+<script type="module" src="app.js"></script></body></html>
