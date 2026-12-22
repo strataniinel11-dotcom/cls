@@ -5,10 +5,10 @@ SW=lambda b:b[:-2]+'.R' if b.endswith('.L') else b
 BAT=dict(v=[('WingUpper.L',.72),('WingLower.L',.30,1.5),('WingFinger1A.L',.22,3),('WingFinger2A.L',.22,3.4),('WingFinger3A.L',.16,3.6),('WingFinger1B.L',.30,5),('WingFinger2B.L',.30,5.4),('WingFinger3B.L',.24,5.6)],
  x=[('WingUpper.L',(-.34,.10)),('WingLower.L',(-.10,.05)),('WingFinger1A.L',(-.72,0)),('WingFinger1B.L',(-.42,0)),('WingFinger2A.L',(-.48,0)),('WingFinger2B.L',(-.10,0)),('WingFinger3A.L',(-.16,0)),('WingFinger3B.L',(.02,0))])
 class Flyer:
-    def __init__(s,npz,torso,neck,jaw=None,wings=BAT,leg=None,tail=None,spine=[],extra={},springs=[],tips={},lag={},root='Root',per=48,fly=1.6,amp=34,fold=38,sweep=6,gap=.06,jawspring=.5,grip=None):
-        r=s.r=Rig(npz); own=r.owner(); s.S=[]; s.per=per; s.amp=amp; s.foldamt=fold; s.sw=sweep; s.far=far=lambda b,c=None:(lambda q:tuple(q[np.linalg.norm(q-(r.head[r.i[b]] if c is None else c),axis=1).argmax()]))(r.P[own==r.i[b]])
+    def __init__(s,npz,torso,neck,jaw=None,wings=BAT,leg=None,tail=None,spine=[],extra={},springs=[],tips={},lag={},root='Root',per=48,fly=1.6,amp=34,fold=38,sweep=6,gap=.06,jawspring=.5,ride=1.,xs=()):
+        r=s.r=Rig(npz); own=r.owner(); s.S=[]; s.per=per; s.ride=ride; s.amp=amp; s.foldamt=fold; s.sw=sweep; s.far=far=lambda b,c=None:(lambda q:tuple(q[np.linalg.norm(q-(r.head[r.i[b]] if c is None else c),axis=1).argmax()]))(r.P[own==r.i[b]])
         ch=dict(go=('pos',root),go_yaw=('body',[(root,1)]),p=('pos',torso),b=('body',[(torso,1)]+spine),n=('body',neck),fa=(None,[])); T_={}
-        if jaw: ch['j']=('body',[(jaw,1)])
+        ch['j']=('body',[(jaw,1)]) if jaw else (None,[])
         for S_ in 'LR':
             f=(lambda b:b) if S_=='L' else SW
             if wings:
@@ -24,12 +24,12 @@ class Flyer:
     # ---------- wings
     def beat(s,C,w,a=1.,fold=1.,bob=.45,body=1.):
         """w = phase. The push is fast, the lift is slower with the wing half folded"""
-        g=C['fa'][:,0]*a; u=w+.45*np.sin(w); st=np.cos(u); lift=np.maximum(0,np.sin(u+.35))**1.4
+        g=C['fa'][:,0]*a; h=g*s.ride; u=w+.45*np.sin(w); st=np.cos(u); lift=np.maximum(0,np.sin(u+.35))**1.4
         for S_ in 'LR':
             if S_+'v' in C: C[S_+'v'][:,1]+=-g*s.amp*st+g*s.sw; C[S_+'v'][:,0]+=g*7*np.sin(u); C[S_+'v'][:,2]+=g*9*np.sin(u); C[S_+'x'][:,0]+=g*fold*s.foldamt*(1-(1-st)/2)**1*0+g*fold*s.foldamt*np.maximum(0,-np.sin(u))**1.2
-            if S_+'t' in C: C[S_+'t'][:,0]+=g*4*np.sin(u-1+(.5 if S_=='L' else 0)); C[S_+'k'][:,0]+=g*5*np.sin(u-1.6)
-        C['p'][:,2]+=-g*bob*np.sin(u-.5); C['b'][:,0]+=g*body*3*np.cos(u-.9); C['n'][:,0]-=g*body*2.6*np.cos(u-1.2)
-        if 'tail' in C: C['tail'][:,0]+=g*6*np.sin(u-1.8)
+            if S_+'t' in C: C[S_+'t'][:,0]+=h*4*np.sin(u-1+(.5 if S_=='L' else 0)); C[S_+'k'][:,0]+=h*5*np.sin(u-1.6)
+        C['p'][:,2]+=-h*bob*np.sin(u-.5); C['b'][:,0]+=h*body*3*np.cos(u-.9); C['n'][:,0]-=h*body*2.6*np.cos(u-1.2)
+        if 'tail' in C: C['tail'][:,0]+=h*6*np.sin(u-1.8)
     def fold(s,C):
         for S_ in 'LR':
             for i,(b,(up,fw)) in enumerate(s.wx): C[S_+'y%d'%i][:,0]+=C[S_+'x'][:,0]*up; C[S_+'y%d'%i][:,1]+=C[S_+'x'][:,0]*fw
