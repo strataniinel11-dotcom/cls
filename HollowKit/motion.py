@@ -63,7 +63,7 @@ class Kit:
         l=s.legs[n]; r=s.r; sd=l['s']; u,k,e,t=l['ui'],l['ki'],l['ei'],l['ti']; F=len(V); p=r.par[u]
         Re,A,pit=s.foot(n,V,root,X[:,u])
         if l.get('pre'):                                                    # the hip piece turns part of the way with the leg
-            b,fr=l['pre']; q=r.i[b]; c0=r.head[e]-r.head[q]; d=ap(T(W[:,r.par[q]]),A-X[:,q]); dy=np.degrees(np.arctan2(d[:,1],d[:,0])-np.arctan2(c0[1],c0[0])); dy=(dy+180)%360-180; W[:,q]=W[:,r.par[q]]@Rz(dy*fr)@s.pre.setdefault(n,T(W[:,r.par[q]])@W[:,q]); X[:,u]=X[:,q]+ap(W[:,q],r.off[u])
+            b,fr=l['pre']; q=r.i[b]; c0=r.head[e]-r.head[q]; d=ap(T(W[:,r.par[q]]),A-X[:,q]); dy=np.degrees(np.arctan2(d[:,1],d[:,0])-np.arctan2(c0[1],c0[0])); dy=(dy+180)%360-180; W[:,q]=W[:,r.par[q]]@Rz(dy*fr*np.clip(V[:,6],0,1))@s.pre.setdefault(n,T(W[:,r.par[q]])@W[:,q]); X[:,u]=X[:,q]+ap(W[:,q],r.off[u])
         H=X[:,u]; d=A-H; L=np.linalg.norm(d,axis=1); mx=(l['la']+l['lb'])*.997; mn=abs(l['la']-l['lb'])+.06*mx; over=np.maximum(0,L-mx); q=np.clip(L,mn,mx); la,lb=l['la'],l['lb']
         al=np.arccos(np.clip((la*la+q*q-lb*lb)/(2*la*q),-1,1)); be=np.pi-np.arccos(np.clip((la*la+lb*lb-q*q)/(2*la*lb),-1,1)); 
         if l['al0']<0: al=-al
@@ -140,7 +140,7 @@ class Kit:
         """where the ankle goes and how it is turned, from the foot channel"""
         l=s.legs[n]; r=s.r; sd=l['s']; pit=V[:,3]; yaw=root+V[:,4]*sd; h=r.head[l['ei']]; go=np.stack([V[:,1]*sd,-V[:,0],V[:,2]],-1)
         if l.get('insect'):
-            tip=l['ball']; p=go+tip; h0=r.head[l['ui']]; d=nrm((tip-h0)*[1,1,0]); ax=np.array([-d[1],d[0],0]); S=exp(l['insect']*log(swing(h0-tip,H-p))); Re=rod(ax,pit)@S; return Re,p+ap(Re,h-tip),pit*0
+            tip=l['ball']; p=go+tip; h0=r.head[l['ui']]; d=nrm((tip-h0)*[1,1,0]); ax=np.array([-d[1],d[0],0]); Rr=Rz(root); S=exp(l['insect']*log(swing(h0-tip,ap(T(Rr),H-p)))); Re=Rr@rod(ax,pit)@S; return Re,p+ap(Re,h-tip),pit*0
         Re=Rz(yaw)@Rx(pit); piv=np.where(pit[:,None]>0,l['ball'],l['heel']); return Re,go+piv+ap(Re,h-piv),pit
     def target(s,n,V,root,H=None): return s.foot(n,V,root,np.tile(s.r.head[s.legs[n]['ui']],(len(V),1)) if H is None else H)[1]
     def refk(s,W,X,t,R):
