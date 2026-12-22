@@ -8,7 +8,7 @@ class Biped:
         if jaw: ch['j']=('body',[(jaw,1)])
         T_={}; legs={}; far=lambda b:(lambda q:tuple(q[np.linalg.norm(q-r.head[r.i[b]],axis=1).argmax()]))(r.P[own==r.i[b]])
         for S_ in 'LR':
-            f=(lambda b:b) if S_=='L' else SW; A=[f(b) for b in arm['bones']]; ch[S_+'a']=('limb',[(A[0],1)]); ch[S_+'e']=('limb',[(A[1],1)]); ch[S_+'w']=('limb',[(A[2],1)]); L=[]
+            f=(lambda b:b) if S_=='L' else SW; A=[f(b) for b in arm['bones']]; ch[S_+'a']=('limb',[(A[0],1)]+([(f(arm['pad'][0]),arm['pad'][1])] if 'pad' in arm else [])); ch[S_+'e']=('limb',[(A[1],1)]); ch[S_+'w']=('limb',[(A[2],1)]); L=[]
             for c in arm.get('fingers',[]):
                 c=[f(b) for b in c]; pts=[r.head[r.i[b]] for b in c]+[np.array(far(c[-1]))]; 
                 if len(c)>1: ax=nrm(np.cross(pts[1]-pts[0],pts[2]-pts[1]))
@@ -60,6 +60,19 @@ class Biped:
             if 'j' in C: C['j'][:,0]+=nod*1.2*np.cos(2*w-1.6)
             if extra: extra(C,f,w)
         s.state(id,name,0,N,[['Loop','l',0,N]],[K(0,'sm',label[0],base=pose),K(N//2,'sm',label[1])],loop=True,post=g,gait=walk_gait(['LF','RF'],N,duty,stride*q,lift*q,center=center,heel=heel,toe=toe,out=out,phase=dict(LF=0,RF=.5)),speed=stride*q/(duty*N/60))
+    def dash(s,C,f,f0,f1,P,duty=.45,lift=1.2,first='R',lead=.3,out=.2,toe=30):
+        """running steps inside an attack: each foot stays where it lands while the body passes over it"""
+        G=C['go'][:,0]; q=s.q; F=len(f)
+        for S_ in 'LR':
+            V=C[S_+'F']; t0=f0+(0 if S_==first else P/2); T0=[]; t=t0
+            while t+P*duty<f1: T0.append(t); t+=P
+            pos=[V[int(f0),0]]+[np.interp(c+P*duty*.5,f,G)+lead*q for c in T0]+[V[min(F-1,int(f1)),0]]; on=[(-1e9,min(f0+(0 if S_==first else P/2)-P*(1-duty),1e9))]+[(c,c+P*duty) for c in T0]+[(f1,1e9)]; on[0]=(-1e9,max(f0-P*.3,on[0][1]))
+            for x in range(F):
+                if x<=on[0][1] or x>=f1: continue
+                for i,(a,b) in enumerate(on):
+                    if a<=x<=b: V[x,:4]=[pos[i],V[x,1]*.3+out,0,toe*max(0,(x-(a+b)/2)/max(1,(b-a)/2)) if i else 0]; break
+                    if x<a:
+                        b0=on[i-1][1]; u=(x-b0)/max(1e-6,a-b0); g=u*u*(3-2*u); V[x,:4]=[pos[i-1]+(pos[i]-pos[i-1])*g,V[x,1]*.3+out,lift*q*np.sin(np.pi*u)**1.1,toe*(1-u)**1.2-10*u*u]; break
     # ---------- hurt
     def flinch(s,N=34,a=1.,side=1,**o):
         B=s.base; q=s.q; j=dict(j=(30*a,)) if 'j' in B else {}; j0=dict(j=B['j']) if 'j' in B else {}; ad=lambda n,*v:tuple(np.array(B[n],float)+np.array(v+(0,)*(len(B[n])-len(v)))*a)
