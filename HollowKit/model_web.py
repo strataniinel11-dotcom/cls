@@ -5,7 +5,10 @@ for i in bpy.data.images:
     if i.size[0]>0: t=min(i.size[0],int(sz*1.5) if rx.search(i.name) else sz); i.scale(t,int(t*i.size[1]/i.size[0]))
 arm.animation_data_clear(); arm.data.pose_position='POSE'
 for b in arm.pose.bones: b.matrix_basis.identity()
-bpy.ops.object.select_all(action='DESELECT')
+bpy.ops.object.select_all(action='DESELECT'); arm.hide_set(False); arm.hide_viewport=False; bpy.context.view_layer.objects.active=arm; bpy.ops.object.mode_set(mode='EDIT')     # the preview turns bones in world axes
+for b in arm.data.edit_bones: b.use_connect=False
+for b in arm.data.edit_bones: b.tail=b.head+__import__('mathutils').Vector((0,0,.4)); b.align_roll((0,-1,0))
+bpy.ops.object.mode_set(mode='OBJECT')
 for o in M+[arm]: o.hide_set(False); o.hide_viewport=False; o.select_set(True)
 bpy.context.view_layer.objects.active=arm
 bpy.ops.export_scene.gltf(filepath=a[1],export_format='GLB',use_selection=True,export_animations=False,export_image_format='WEBP',export_image_quality=88,export_yup=True,export_def_bones=False,export_apply=False)

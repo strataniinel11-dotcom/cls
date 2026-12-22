@@ -9,13 +9,13 @@ EASE=dict(lin=lambda u:u,sine=lambda u:.5-.5*np.cos(np.pi*u),io=lambda u:u*u*(3-
  back=lambda u:1+2.2*(u-1)**3+1.2*(u-1)**2,el=lambda u:1-np.exp(-5.2*u)*np.cos(9.5*u)*(1-u)**.3,hold=lambda u:(u>=1)*1.)
 class K(dict):
     """one key: frame, easing, then channels. Prefix X sets both sides. n = the name shown in the preview"""
-    def __init__(s,f,e='io',n=None,base=None,**c):
+    def __init__(s,f,e='io',n=None,/,base=None,**c):
         c={**(base or {}),**c}; super().__init__(); s.f=f; s.e=e; s.n=n; s.flag={q for q in('together','slide') if c.pop(q,0)}
         for k,v in c.items():
             v=tuple(v) if isinstance(v,(tuple,list,np.ndarray)) else (v,)
             for q in ([ 'L'+k[1:],'R'+k[1:]] if k[0]=='X' else [k]): s[q]=v
 class Kit:
-    DEF=dict(pos=3,body=3,limb=4,wing=3,tail=3,hang=2,leg=7)
+    DEF=dict(pos=3,body=3,limb=4,wing=3,tail=3,hang=2,curl=1,leg=7)
     def __init__(s,npz,ch,legs={},springs=[],lag={},tips={},body=None,floor=None):
         s.r=Rig(npz); s.ch=ch; s.legs=legs; s.springs=springs; s.lag=lag; s.tips=tips; s.body=body; s.floor=floor or {}; s.out={}; s.info={}; s.dim={}
         for n,(kd,to) in ch.items(): s.dim[n]=3 if kd is None else s.DEF[kd if isinstance(kd,str) else kd[0]]
@@ -92,7 +92,7 @@ class Kit:
             for q in to:
                 b,w=q[0],q[1]; v=C[n]*w
                 if len(q)>2 and q[2]: v=(np.roll(v,int(q[2]),0) if loop else np.vstack([np.repeat(v[:1],int(q[2]),0),v[:F-int(q[2])]]))
-                k=r.i[b]; R[:,k]=R[:,k]@turn(kd,v,SIDE(n) if n[0] in 'LR' and n not in s.legs else 1)
+                k=r.i[b]; R[:,k]=R[:,k]@turn(q[3] if len(q)>3 else kd,v,SIDE(n) if n[0] in 'LR' and n not in s.legs else 1)
         root=C['go_yaw'][:,1] if 'go_yaw' in C else np.zeros(F); mode='wrap' if loop else 'nearest'
         bk=r.i[s.body] if s.body else None
         def solve(t):
@@ -132,6 +132,9 @@ class Kit:
         if ground and bk is not None and not s.legs:                       # trailing parts must not sink in after the springs either
             up=np.maximum(0,s.floor.get('gap',.06)*.5-r.skin(W,X,s.cloud)[:,:,2].min(1))
             if up.max()>.01: up=np.maximum(gf(mxf(up,7,mode=mode),2.2,mode=mode),up); t[:,bk,2]+=up; W,X=r.fk(Lq,t)
+        if ground and bk is not None and s.legs:                           # legs that hang free or lie down must not sink in
+            fr=np.max([1-C[n][:,6] for n in s.legs],0); up=np.maximum(0,s.floor.get('gap',.06)*.5-r.skin(W,X,s.cloud)[:,:,2].min(1))*(fr>.35)
+            if up.max()>.02: up=gf(mxf(up,5,mode=mode),1.5,mode=mode); t[:,bk,2]+=up; W,X=r.fk(Lq,t)
         s.out[name]=dict(L=Lq,t=t,W=W,X=X,C=C,loop=loop,N=N,speed=speed,keys=[(k.f,k.n) for k in keys if k.n]); lz=r.skin(W,X,s.cloud)[:,:,2].min(1); s.info[name]=dict(over={k:v for k,v in over.items() if v>.02},low=round(float(lz.min()),2),at=int(lz.argmin())); return s.out[name]
     def foot(s,n,V,root,H):
         """where the ankle goes and how it is turned, from the foot channel"""
