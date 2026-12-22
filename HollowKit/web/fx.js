@@ -64,7 +64,7 @@ export function makeFX(scene, fx, dist, tips, tex, U) {
     const slash = `float e=smoothstep(.05,.62,v)*smoothstep(1.,.93,v);float claw=${lines};float er=smoothstep(age*1.15-.22,age*1.15+.16,st*.62+cl*.38);float b=pow(body,1.25);float h=b*(claw*1.05*(.55+.45*st)+e*st*st*.42)*(1.-age*.8);a=(e*b*(.20+.42*st*cl)+claw*b*.55)*er;c=ramp(h*.94,${H.join()})*er*b*(claw*.62+e*st*st*.70);a*=.95;`;
     const body = { claw: slash, blade: slash, line: `float d=abs(v-.5)*2.;float l=exp(-pow(d/(.10+.10*body),2.))+.22*exp(-d*d*7.);float er=smoothstep(age-.25,age+.2,st);c=tint*l*pow(body,1.6)*er*(1.-age);a=0.;`, air: `float e=smoothstep(0.,.5,v)*smoothstep(1.,.75,v);float sk=smoothstep(.55,.98,st);float er=smoothstep(age-.2,age+.25,cl);a=e*pow(body,1.4)*(sk*.34+.05)*er*(1.-age);c=tint*a;` }[style];
     const m = put(g, mat(VS, `uniform float head,age,gain;uniform vec3 tint;varying vec2 vU;void main(){float u=vU.x,v=vU.y,t=head-u;if(t<0.)discard;float L=.95-.45*age;float body=smoothstep(L,0.,t)*smoothstep(0.,.05,t)*smoothstep(0.,.10,u);float st=texture2D(uNoise,vec2(u*.42+.1,v*.62+.17)).r,cl=texture2D(uNoise,vec2(u*.9-age*.15,v*.5)).g;vec3 c;float a;${body}float s=clamp(gap()/.35,0.,1.);gl_FragColor=vec4(c*s*gain,a*s);}`, { head: 0, age: 0, gain, tint: new THREE.Color(...(style === 'air' && !o.tint ? [.92, .90, .86] : tint)) }), 5);
-    TR.push((st, f) => { if (show(m, st === clip && f >= f0 && f < f1 + hold)) { m.material.uniforms.head.value = cl((f - f0) / (f1 - f0)) * 1.001; m.material.uniforms.age.value = cl((f - f1) / hold); } });
+    TR.push((st, f, hit) => { if (show(m, st === clip && !(o.hit && !hit) && f >= f0 && f < f1 + hold)) { m.material.uniforms.head.value = cl((f - f0) / (f1 - f0)) * 1.001; m.material.uniforms.age.value = cl((f - f1) / hold); } });
   }
 
   // ---------- pools of reusable meshes: ask by index, anything not asked for this frame is hidden
@@ -143,7 +143,7 @@ export function makeFX(scene, fx, dist, tips, tex, U) {
 
   const MISS = {}, M4 = new THREE.Matrix4(), Qt = new THREE.Quaternion(), S3 = V(1, 1, 1), col = new THREE.Color(), DR = []; const draw = fn => DR.push(fn);
   function update(x) {
-    const { clip: st, f, hit, floor, vfx, cam } = x; fx.visible = dist.visible = chips.visible = spikes.visible = vfx; let nc = 0; nk = 0; const em = MISS[st] ??= Em.some(e => e.st === st) ? st : st.replace('_miss', ''); for (const t of TR) t(vfx ? em : '', f); for (const m of hide) m.visible = false; fl.intensity = 0; for (const l of LT) l.intensity = 0; if (!vfx) { chips.count = spikes.count = 0; Q = []; flushS(cam); return; }
+    const { clip: st, f, hit, floor, vfx, cam } = x; fx.visible = dist.visible = chips.visible = spikes.visible = vfx; let nc = 0; nk = 0; const em = MISS[st] ??= Em.some(e => e.st === st) ? st : st.replace('_miss', ''); for (const t of TR) t(vfx ? em : '', f, hit); for (const m of hide) m.visible = false; fl.intensity = 0; for (const l of LT) l.intensity = 0; if (!vfx) { chips.count = spikes.count = 0; Q = []; flushS(cam); return; }
     for (const e of Em) {
       if (e.st !== em || (e.hit && !hit) || (e.miss && hit)) continue; const reps = e.per ? Math.ceil(e.life / e.per) + 1 : 1, base = e.per ? Math.floor((f - e.f) / e.per) : 0;
       for (let r = 0; r < reps; r++) { const cyc = e.per ? base - r : 0; if (cyc < 0) continue; const age = f - e.f - cyc * (e.per || 0); if (age < 0) continue;
