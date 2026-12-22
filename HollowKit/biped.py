@@ -24,12 +24,29 @@ class Biped:
                 for key,bs in wings.items(): ch[S_+key]=('wing',[(f(b[0]),)+tuple(b[1:]) for b in bs]); b=f(bs[-1][0]); T_['%s%s'%(key,S_)]=(b,far(b))
         if tail: ch['tail']=('tail',tail); springs=springs+[dict(bones=[b[0]],f=3.4+.5*i,z=.4,drag=.7,amt=.8) for i,b in enumerate(tail)]; T_['tail']=(tail[-1][0],far(tail[-1][0]))
         if jaw and jawspring: springs=springs+[dict(bones=[jaw],f=7,z=.35,drag=.1,amt=jawspring,end=tuple(np.array(far(jaw))-r.head[r.i[jaw]]))]
-        ch.update(extra); s.lie=dict(h=76,s=-16,n=-72,y=26,l=8); s.hz=r.head[r.i[hips]][2]; s.q=s.hz/6.85; hd=neck[-1][0]; T_.update(core=(spine[-1][0],tuple(r.head[r.i[spine[-1][0]]]*[1,1,.6]+np.array([0,0,.4])*r.head[r.i[hd]][2])),hips=(hips,tuple(r.head[r.i[hips]])),head=(hd,tuple(r.P[own==r.i[hd]].mean(0)))); T_.update(tips)
+        ch.update(extra); s.hipname=hips; s.lie=dict(h=76,s=-16,n=-72,y=26,l=8,a=0,j=26); s.hz=r.head[r.i[hips]][2]; s.q=s.hz/6.85; hd=neck[-1][0]; T_.update(core=(spine[-1][0],tuple(r.head[r.i[spine[-1][0]]]*[1,1,.6]+np.array([0,0,.4])*r.head[r.i[hd]][2])),hips=(hips,tuple(r.head[r.i[hips]])),head=(hd,tuple(r.P[own==r.i[hd]].mean(0)))); T_.update(tips)
         s.k=Kit(npz,ch,legs,springs=springs,lag={**dict(n=1.5,j=.5,Le=1,Re=1,Lw=2,Rw=2,Lf=2,Rf=2,s=.6),**lag},tips=T_,body=hips,floor=dict(gap=floor)); s.N=Kit
         s.zero={n:tuple([0]*s.k.dim[n]) for n in ch if n not in legs}; s.zero.update(LF=(0,0,0),RF=(0,0,0)); s.base=dict(s.zero); s.breath=lambda C,f,w,a:None
+    def bake(s,id,keys,N,post=None,hands=True,**kw):
+        """bakes a clip, then lifts any hand that dips under the ground by moving that arm, not the body"""
+        k=s.k; r=k.r; F=N if kw.get('loop') else N+1; add={q:np.zeros((F,2)) for q in 'LR'}; mode='wrap' if kw.get('loop') else 'nearest'
+        def p(C,f):
+            if post: post(C,f)
+            for q in 'LR': C[q+'a'][:,0]+=add[q][:,0]; C[q+'e'][:,0]+=add[q][:,1]
+        for it in range(6):
+            o=k.bake(id,keys,N,post=p,**kw)
+            if not hands or it==5: break
+            worst=0
+            for q in 'LR':
+                b,h=r.i[k.tips['a'+q][0]],r.i[k.tips['m'+q][0]]; pts=k.cloud[np.isin(k.own,k.desc(h))]; z=r.skin(o['W'],o['X'],pts)[:,:,2].min(1); d=np.maximum(0,.04-z); worst=max(worst,d.max())
+                if d.max()<.05: continue
+                fw=-o['W'][:,r.i[s.hipname]][:,:,1]; v=o['X'][:,h]-o['X'][:,b]; ahead=(v*fw).sum(1); L=np.linalg.norm(v,axis=1); sg=np.where(ahead>-.15*L,1.,-1.); g=np.degrees(d/np.maximum(abs(ahead),.45*L)); e=np.degrees(d/np.maximum(L,1e-6))*.5
+                sm=lambda x:np.maximum(gf(mxf(x,5,mode=mode),2,mode=mode),x*.6); add[q][:,0]+=np.clip(sg*sm(np.minimum(g,16)),-16,16)*1.05; add[q][:,1]+=sm(np.minimum(e,10))
+            if worst<.05: break
+        return o
     def state(s,id,name,atk,N,ph,keys,miss=None,**kw):
-        s.k.bake(id,keys,N,**kw); x=dict(id=id,name=name,atk=atk,ph=ph,miss=None,keys=[(q.f,q.n) for q in keys if q.n])
-        if miss: s.k.bake(id+'_miss',miss[1],miss[0],**kw); x['miss']=miss[2]
+        s.bake(id,keys,N,**kw); x=dict(id=id,name=name,atk=atk,ph=ph,miss=None,keys=[(q.f,q.n) for q in keys if q.n])
+        if miss: s.bake(id+'_miss',miss[1],miss[0],**kw); x['miss']=miss[2]
         s.S.append(x)
     # ---------- life between the keys
     def alive(s,per,c=1,a=1.,wing=0.,extra=None):
@@ -46,7 +63,7 @@ class Biped:
             if extra: extra(C,f)
         return g
     def idle(s,N,c,keys,wing=4,extra=None,a=1.): s.state('idle','Idle',0,N,[['Loop','l',0,N]],keys,loop=True,post=s.alive(N,c,a,wing,extra))
-    def rage(s,N,c,keys,wing=8,extra=None,a=2.): s.k.bake('rage',keys,N,loop=True,post=s.alive(N,c,a,wing,extra))
+    def rage(s,N,c,keys,wing=8,extra=None,a=2.): s.bake('rage',keys,N,loop=True,post=s.alive(N,c,a,wing,extra))
     def gait(s,id,name,N,duty,stride,lift,pose,bob=.12,sway=.18,hip=5,twist=9,lean=2.5,arm=20,elbow=10,out=0,center=0,heel=14,toe=26,wing=0,nod=1.5,extra=None,label=('Left foot lands','Right foot lands'),armout=0):
         q=s.q; fly=duty<.5
         def g(C,f):
@@ -97,6 +114,6 @@ class Biped:
         a=[K(0,base=B),K(6,'co','Mask is split',p=(-.6*q,0,-.2*q),h=(-8,-6,-2),s=(-18,-14,-8),n=(-20,-24,-16),La=(20,40),Ra=(40,30),Xe=(40,0),Xf=(-20,),**J(30),**W(20,12),LF=(-.5,.1,0,0),RF=(-1.2*q,.3,.1,0)),
             K(20,'io','Screams at the sky',p=(-.5*q,0,-.35*q),h=(-6,4,0),s=(-24,6,3),n=(-40,8,6),Xa=(18,64),Xe=(52,0),Xw=(-24,0),Xf=(-30,),**J(44),**W(44,30,-10)),K(34,'sm',s=(-27,-4,-3),n=(-44,-6,-5),**W(48,34,-10))]
         if kind=='front': a+=[K(46,'ci','Falls on its knees',p=(-.1*q,0,z*.42),h=(4,0,2),s=(14,3,4),n=(20,8,8),Xa=(4,14),Xe=(12,0),Xw=(0,0),Xf=(4,),**J(16),**W(-10,-12),LF=(-1.7*q,.1,.1,64),RF=(-1.9*q,.2,.1,64)),K(53,'co',p=(-.1*q,0,z*.42+.14*q),s=(10,4,5),n=(24,6,10)),
-            K(64,'sm','Sways',p=(-.2*q,.1*q,z*.42+.1*q),h=(-3,0,-2),s=(4,-4,-3),n=(12,-8,-8),**J(26)),K(82,'ci','Falls on its face',p=(1.0*q,0,z*.86),h=(Y['h']-4,4,4),s=(Y['s'],5,3),n=(Y['n'],Y['y']*.5,Y['l']),La=(Y['h']+Y['s']+80,30),Ra=(Y['h']+Y['s']+64,54),Le=(10,0),Re=(34,0),Xw=(-8,0),Xf=(-8,),**J(20),**W(24,10),LF=(-3.4*q,.1,.2,80,0,0,0),RF=(-3.6*q,.2,.2,80,0,0,0),Lt=(Y['h']-88,8),Rt=(Y['h']-94,12),Lk=(-8,0),Rk=(-16,0),Xb=(-30,0)),K(87,'co',p=(1.05*q,0,z*.82),s=(Y['s']-4,5,4),**W(4,-6)),K(95,'io','Lies still',p=(1.05*q,0,z*.9),h=(Y['h'],4,4),s=(Y['s'],6,3),n=(Y['n'],Y['y'],Y['l']),**J(26),**W(-16,-18)),K(N,'io','Gone',**W(-22,-24))]
+            K(64,'sm','Sways',p=(-.2*q,.1*q,z*.42+.1*q),h=(-3,0,-2),s=(4,-4,-3),n=(12,-8,-8),**J(26)),K(82,'ci','Falls on its face',p=(1.0*q,0,z*.86),h=(Y['h']-4,4,4),s=(Y['s'],5,3),n=(Y['n'],Y['y']*.5,Y['l']),La=(Y['h']+Y['s']+80+Y['a'],30),Ra=(Y['h']+Y['s']+64+Y['a'],54),Le=(10,0),Re=(34,0),Xw=(-8,0),Xf=(-8,),**J(20),**W(24,10),LF=(-3.4*q,.1,.2,80,0,0,0),RF=(-3.6*q,.2,.2,80,0,0,0),Lt=(Y['h']-88,8),Rt=(Y['h']-94,12),Lk=(-8,0),Rk=(-16,0),Xb=(-30,0)),K(87,'co',p=(1.05*q,0,z*.82),s=(Y['s']-4,5,4),**W(4,-6)),K(95,'io','Lies still',p=(1.05*q,0,z*.9),h=(Y['h'],4,4),s=(Y['s'],6,3),n=(Y['n'],Y['y'],Y['l']),**J(Y['j']),**W(-16,-18)),K(N,'io','Gone',**W(-22,-24))]
         else: a+=[K(44,'io','Rocks back',p=(-1.2*q,0,-.5*q),h=(-16,0,2),s=(-18,2,2),n=(-24,0,0),Xa=(40,40),LF=(-.4,.2,.3,-20),RF=(-1.4*q,.3,0,16)),K(64,'ci','Crashes onto its back',p=(-3.0*q,0,z*.84),h=(-82,3,3),s=(-4,4,2),n=(10,16,8),La=(30,78),Ra=(20,86),Xe=(20,0),Xw=(-10,0),Xf=(-6,),**J(36),**W(50,30,0),LF=(1.,.3,1.5,-60,0,0,0),RF=(1.,.4,1.5,-60,0,0,0),Lt=(44,10),Rt=(26,16),Lk=(-60,0),Rk=(-34,0),Xb=(10,0)),K(70,'co',p=(-3.05*q,0,z*.78),n=(-6,16,8),Lt=(56,12),Rt=(38,18)),K(80,'io','Lies still',p=(-3.05*q,0,z*.84),h=(-86,3,3),n=(6,24,10),Lt=(24,14),Rt=(12,20),Lk=(-40,0),Rk=(-20,0),**J(24)),K(N,'io','Gone',Xf=(10,))]
         s.state('death','Death',0,N,[['Last blow','s',0,36],['Falls','a',36,50],['Breaks into spirit dust','r',84,N-84]],a,post=dd,**o)
