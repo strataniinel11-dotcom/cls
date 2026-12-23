@@ -1,0 +1,3 @@
+#!/bin/bash
+# stills used for review: two at a time. usage: renders.sh view...
+cd "$(dirname "$0")"; printf '%s\n' "$@" | xargs -P2 -I{} python3 render.py {} 1 >/dev/null 2>&1; echo rendered > ../.work/rlog.txt
