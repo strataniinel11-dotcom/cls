@@ -23,5 +23,5 @@ for o in list(C['LOW'].objects)+list(C['INK'].objects):
 bpy.ops.wm.save_as_mainfile(filepath=D+'Luremaw_master.blend',compress=True)
 bpy.ops.object.select_all(action='DESELECT'); rg.select_set(True)
 for o in C['LOW'].objects: o.hide_set(False); o.select_set(True)
-bpy.ops.export_scene.fbx(filepath=D+'Luremaw.fbx',use_selection=True,object_types={'ARMATURE','MESH'},global_scale=.01,apply_scale_options='FBX_SCALE_UNITS',use_mesh_modifiers=False,mesh_smooth_type='OFF',add_leaf_bones=False,use_armature_deform_only=False,bake_anim=False,path_mode='COPY',embed_textures=True)
+bpy.ops.export_scene.fbx(filepath=D+'Luremaw.fbx',use_selection=True,object_types={'ARMATURE','MESH'},global_scale=1.0,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Z',axis_up='Y',use_mesh_modifiers=False,mesh_smooth_type='OFF',add_leaf_bones=False,use_armature_deform_only=False,bake_anim=False,path_mode='COPY',embed_textures=True)
 print('FBX %.1f MB, blend %.1f MB'%(os.path.getsize(D+'Luremaw.fbx')/1e6,os.path.getsize(D+'Luremaw_master.blend')/1e6))
