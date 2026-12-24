@@ -1,0 +1,3 @@
+// runs the page as a visitor sees it (its own loop) and looks at a few screens
+import { open } from './shots.mjs'; const W = import.meta.dirname + '/../.work/', {p,done}=await open(1280,760,false), at=()=>p.evaluate(()=>[__pv.S.id,__pv.S.f.toFixed(0),__pv.S.play,!!__pv.F,__pv.S.hb].join(' ')); await p.waitForTimeout(1200);
+await p.click('[data-m="cero"]'); await p.waitForTimeout(4000); console.log(await at()); await p.screenshot({path:W+'live1.png'}); await p.click('#fight'); await p.waitForTimeout(2500); console.log(await at()); await p.screenshot({path:W+'live2.png'}); await p.click('[data-m="swipe"]'); await p.click('#hit'); await p.click('#thb'); await p.click('#play'); await p.keyboard.press('ArrowRight'); console.log(await at()); await done();

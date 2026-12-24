@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voidheart moves</title>
+<meta name="claude:search" content="Interactive 3D preview of Voidheart, a masked brute boss with a hole through the chest. Pick any of twelve moves, from the rift it steps out of to the red beam and the breaking mask, play them at quarter, half or full speed, drag the timeline frame by frame, orbit the camera, switch effects and hitboxes on and off, or play the whole fight at half, three quarters, recommended or double power.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#6b7386;--deep:#12141a;--pan:#20242d;--ink:#edeef2;--dim:#a3a9b6;--s:#8791a6;--a:#c02a2c;--l:#d9d3c4;--r:#454c5c}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}body{background:var(--deep);color:var(--ink);font:500 15px/1.3 Barlow,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#view{flex:1;position:relative;min-height:0;background:var(--bg);touch-action:none;overflow:hidden}canvas{display:block;width:100%;height:100%;outline:0}
+#cut{position:absolute;inset:0;background:#121014;opacity:0;pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;color:#0f1116;font:700 26px "Barlow Condensed",sans-serif}#load i{display:block;width:240px;height:8px;background:#0003}#load b{display:block;height:100%;width:0;background:var(--a)}
+h1{position:absolute;left:18px;top:12px;margin:0;font:700 clamp(26px,4vw,40px)/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);text-shadow:0 1px 0 #0009,0 0 14px #0006;pointer-events:none}
+#cam{position:absolute;right:12px;top:12px;display:flex;gap:4px}
+button{font:inherit;color:inherit;background:var(--pan);border:0;min-height:44px;padding:0 14px;cursor:pointer}button:hover{background:#323846}button:focus-visible{outline:2px solid var(--l);outline-offset:-2px}button[aria-pressed=true]{background:var(--ink);color:#12141a}
+#cam button{background:#20242de6}#cam button[aria-pressed=true]{background:var(--ink)}
+#bars{display:none;position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(560px,calc(100% - 36px));pointer-events:none;gap:8px}.fighting #bars{display:grid}.fighting h1{display:none}
+.hp{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center}.hp svg{width:30px;height:30px;fill:var(--ink);filter:drop-shadow(0 1px 1px #000a)}.hp div{height:20px;background:#141116d9;padding:3px;position:relative}.hp b{display:block;height:100%;background:var(--a);transform-origin:0 50%}.hp.me b{background:#5da34a}.hp.me div{height:16px}.hp.me{width:62%;margin:auto}.hp u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--l)}
+#clock{position:absolute;right:0;top:36px;font:700 20px "Barlow Condensed",sans-serif;text-shadow:0 1px 2px #000}#res{text-align:center;font:700 clamp(40px,8vw,72px)/1 "Barlow Condensed",sans-serif;text-shadow:0 2px 0 #0009;min-height:1em}
+#dock{padding:10px max(14px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+#moves{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;align-items:center}#moves button{flex:none}#moves b{flex:none;font:700 17px "Barlow Condensed",sans-serif;color:var(--dim);padding:0 4px 0 12px}#moves .atk{box-shadow:inset 0 -3px var(--a)}#moves .first{margin-left:12px}
+#row{display:flex;gap:12px;align-items:center}#play{width:52px;padding:0;display:grid;place-items:center;background:var(--a);color:#fff;flex:none}#play svg{width:22px;height:22px;fill:currentColor}
+#tl{flex:1;position:relative;height:44px;cursor:ew-resize;touch-action:none}#bar{position:absolute;inset:0 0 14px;display:flex;gap:2px}#bar div{overflow:hidden;white-space:nowrap;padding:5px 7px;color:#12141a;font-weight:600;font-size:14px;line-height:20px;container-type:inline-size}#bar .a,#bar .r{color:#fff}.s{background:var(--s)}.a{background:var(--a)}.l{background:var(--l)}.r{background:var(--r)}@container(max-width:52px){#bar span{display:none}}
+#keys i{position:absolute;bottom:2px;width:8px;height:8px;margin-left:-4px;background:var(--dim);transform:rotate(45deg)}#keys i.on{background:var(--ink)}
+#head{position:absolute;top:-4px;bottom:8px;width:3px;margin-left:-1px;background:var(--ink);pointer-events:none}
+#num{flex:none;width:104px;text-align:right;font:700 28px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}#num small{display:block;font:500 13px Barlow,sans-serif;color:var(--dim);margin-top:3px}
+#opt{display:flex;flex-wrap:wrap;gap:4px 14px}#opt div{display:flex;gap:2px}#fight{background:var(--a);color:#fff;font-weight:600}#fight[aria-pressed=true]{background:var(--ink);color:#12141a}
+#pose{color:var(--dim);align-self:center}
+@media(min-width:641px) and (max-width:1060px){#bars{top:64px}}
+@media(max-width:640px){#cam{top:auto;bottom:8px;left:12px;right:auto}#num{width:64px;font-size:22px}#num small{display:none}#row{gap:8px}#pose{display:none}button{padding:0 11px}#cam button{padding:0 10px}#bar span{font-size:13px}#opt{gap:4px 8px}}
+@media(max-height:520px){#opt{flex-wrap:nowrap;overflow-x:auto}#opt>*{flex:none}#bars{top:12px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body>
+<div id="view"><canvas id="c" tabindex="0" aria-label="3D view of the boss. Drag to turn, scroll or pinch to zoom."></canvas><h1 id="name">Voidheart</h1>
+<div id="bars"><div class="hp"><svg viewBox="0 0 24 24" role="img" aria-label="Boss health"><path fill-rule="evenodd" d="M4 3l4 3 4-1.500L16 6l4-3 1 9-3 5v4h-2.400l-.6-2-.9 2h-1.700L12 19l-.4 2H9.900L9 19l-.6 2H6v-4l-3-5zM6.500 9.500l1 4 3.500-1zM17.500 9.500l-1 4L13 12.500z"/></svg><div><b id="bh"></b><u></u></div></div><div class="hp me"><svg viewBox="0 0 24 24" role="img" aria-label="Your health"><path d="M12 21S3 14.500 3 8.500A4.800 4.800 0 0 1 12 6a4.800 4.800 0 0 1 9 2.500C21 14.500 12 21 12 21z"/></svg><div><b id="ph"></b></div></div><span id="clock"></span><div id="res" role="status"></div></div>
+<div id="cam"><button data-c="side" aria-pressed="true">Side</button><button data-c="front">Front</button><button data-c="player">Player</button><button data-c="far">Far</button></div><div id="cut"></div><div id="load"><span id="msg">Loading Voidheart</span><i><b id="pr"></b></i></div></div>
+<div id="dock"><div id="moves" role="group" aria-label="Moves"></div>
+<div id="row"><button id="play" aria-label="Play or pause"></button><div id="tl" role="slider" tabindex="0" aria-label="Frame"><div id="bar"></div><div id="keys"></div><div id="head"></div></div><div id="num"><span id="fr">0</span><small id="sec"></small></div></div>
+<div id="opt"><div role="group" aria-label="Speed"><button data-s="0.25">¼×</button><button data-s="0.5">½×</button><button data-s="1" aria-pressed="true">1×</button></div>
+<div><button id="tfx" aria-pressed="true">Effects</button><button id="thb" aria-pressed="false">Hitboxes</button><button id="hit">Hit</button><button id="tal" aria-pressed="false">Play all</button></div>
+<div role="group" aria-label="Whole fight, with your power"><button id="fight" aria-pressed="false">Play the fight</button><button data-p="0.5">½ power</button><button data-p="0.75">¾</button><button data-p="1">1×</button><button data-p="2">2×</button></div><span id="pose"></span></div></div>
+<script type="module" src="app.js"></script></body></html>
