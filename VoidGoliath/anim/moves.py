@@ -129,6 +129,22 @@ state('drop','Garganta Drop',1,290,[['Tears the air open','s',0,34],['Steps back
 TITLE='Void Goliath'
 INTRO="""A tower in a black cloak. It has no arms, so the cloak, the head and the feet do all the acting. It moves slowly, never wastes a step, and everything it does lands with weight. The cloak was simulated against its own legs and the ground for every clip, so nothing has to be simulated in the game.
 
+## Importing the model and the animations
+
+- 3D Importer: Scale Unit `Stud`, World Forward `Front`, World Up `Top`. The model should come in 26 studs tall and look the same way as other characters.
+- Animations: Animation Editor, `Import From FBX Animation`, one file per move. Publish, then use the id.
+
+## The effects as Roblox objects
+
+`Roblox/VoidGoliath_VFX.fbx` holds the pictures and stones, `Roblox/VoidGoliath_VFX.rbxm` holds the particles, beams, move timings and scripts.
+
+1. 3D Importer: `VoidGoliath_VFX.fbx`. Leave it in Workspace.
+2. Right-click ReplicatedStorage, `Insert from File`: `VoidGoliath_VFX.rbxm`.
+3. Press Play. The buttons on the left play every move.
+4. Paste your published animation ids into the `Animations` folder inside it. The effects then follow each animation by themselves.
+
+More is in the `ReadMe` script in that folder.
+
 ## The extra files in `effects`
 
 - `VoidGoliath_Tongue_Devour.fbx` and `VoidGoliath_Tongue_Devour_Miss.fbx`: the tongue, rigged, with its own animation. Put its root at the same place as the Goliath's root and start both animations together. Show it only from frame 56 to 120 (56 to 118 on a miss).

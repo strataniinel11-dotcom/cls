@@ -20,7 +20,7 @@ for k,o in moves.k.out.items():
             if path=='location' and b not in MV: continue
             for i in range(v.shape[1]): fc=act.fcurve_ensure_for_datablock(rg,f'pose.bones["{nm}"].{path}',index=i,group_name=nm); fc.keyframe_points.add(n+1); fc.keyframe_points.foreach_set('co',np.c_[np.arange(-1,n),np.r_[1. if path[0]=='r' and i==0 else 0.,v[:,i]]].ravel()); fc.keyframe_points.foreach_set('interpolation',[0]+[1]*n); fc.update()
     s.frame_start=0; s.frame_end=n-1; s.frame_set(-1); bpy.ops.object.select_all(action='DESELECT'); rg.select_set(True); bpy.context.view_layer.objects.active=rg
-    bpy.ops.export_scene.fbx(filepath=D+f'animations/{NAME}_{LONG[k]}.fbx',use_selection=True,object_types={'ARMATURE'},global_scale=.01,apply_scale_options='FBX_SCALE_UNITS',add_leaf_bones=False,use_armature_deform_only=False,bake_anim=True,bake_anim_use_all_actions=False,bake_anim_use_nla_strips=False,bake_anim_force_startend_keying=True,bake_anim_step=1,bake_anim_simplify_factor=0)
+    bpy.ops.export_scene.fbx(filepath=D+f'animations/{NAME}_{LONG[k]}.fbx',use_selection=True,object_types={'ARMATURE'},global_scale=1.,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Z',axis_up='Y',add_leaf_bones=False,use_armature_deform_only=False,bake_anim=True,bake_anim_use_all_actions=False,bake_anim_use_nla_strips=False,bake_anim_force_startend_keying=True,bake_anim_step=1,bake_anim_simplify_factor=0)
     f=n//2; s.frame_set(f); bpy.context.view_layer.update(); e=max(np.abs(np.array(rg.pose.bones[nm].matrix)[:3,3]-o['X'][f%len(o['X']),b]).max() for b,nm in enumerate(r.names)); assert e<2e-2,(k,e)
     for fc in list(act.layers[0].strips[0].channelbags[0].fcurves): fc.keyframe_points.remove(fc.keyframe_points[0]); fc.update()
 if not one:

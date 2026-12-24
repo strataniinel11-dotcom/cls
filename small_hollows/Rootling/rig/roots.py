@@ -29,4 +29,4 @@ G=[]
 for i,o in enumerate((A,W,R)):
     n=o.name; o.name=n+'_src'; G+=[(i,only(o,0,n)),(i,only(o,1,n+'_Thorns'))]; bpy.data.objects.remove(o)
 for i,o in G+[(3,T)]: o.location=(i*5,0,0); print(o.name,len(o.data.polygons),[round(x,2) for x in o.dimensions])
-bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.fbx(filepath=H+'/../Rootling_roots.fbx',use_selection=True,global_scale=.01,apply_scale_options='FBX_SCALE_UNITS',mesh_smooth_type='FACE',add_leaf_bones=False)
+bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.fbx(filepath=H+'/../Rootling_roots.fbx',use_selection=True,global_scale=1.,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Z',axis_up='Y',mesh_smooth_type='FACE',add_leaf_bones=False)

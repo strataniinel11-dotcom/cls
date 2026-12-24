@@ -40,7 +40,7 @@ def flipcheck(o):
     import bmesh; b=bmesh.new(); b.from_mesh(o.data); v=b.calc_volume(signed=True)
     if v<0: bmesh.ops.reverse_faces(b,faces=b.faces)
     b.to_mesh(o.data); b.free()
-OPT=dict(use_selection=True,global_scale=.01,apply_scale_options='FBX_SCALE_UNITS',add_leaf_bones=False,path_mode='COPY',embed_textures=True)
+OPT=dict(use_selection=True,global_scale=1.,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Z',axis_up='Y',add_leaf_bones=False,path_mode='COPY',embed_textures=True)
 for clip,hit,name in(('devour',1,'Devour'),('devour_miss',0,'Devour_Miss')):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.fps=60; ar=bpy.data.armatures.new('TongueRig'); rg=bpy.data.objects.new('TongueRig',ar); bpy.context.collection.objects.link(rg); bpy.context.view_layer.objects.active=rg; bpy.ops.object.mode_set(mode='EDIT'); e=ar.edit_bones.new('TongueRoot'); e.head,e.tail=(0,0,0),(0,0,1); seg=LEN/NB
     for i in range(NB): b=ar.edit_bones.new(f'Tongue{i+1:02d}'); b.head=Y0-[0,seg*i,0]; b.tail=Y0-[0,seg*(i+1),0]; b.roll=0; b.parent=e
