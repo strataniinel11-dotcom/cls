@@ -79,15 +79,25 @@ A player who does not dodge and attacks whenever the boss is in reach. `node bui
 | Recommended | wins | 40.0 s | 48% |
 | Double | wins | 20.6 s | 88% |
 
-## To build in Roblox as effects
+## Effects in Roblox
 
-These are in the preview, not in the model or the animation files.
+Two files in `roblox`. `INSTALL.md` there has the steps.
 
-- **Rift:** two rows of dark blocks with white edges that slide apart, black behind them. Everything of the boss behind the rift stays hidden until it steps through.
-- **Claw marks:** four pale strips with a black edge that follow the finger bones, for about 14 frames after each swipe.
-- **Impacts:** broken slabs of ground, rocks and dust, one ring along the floor, and a black star with white edges for 5 frames.
-- **Cero:** a red ball in front of the jaw from frame 40, growing to 84. Then the beam: white core, red around it, black at the edge. It leaves a glowing trench that goes dark by 236. The night turns red while it fires.
-- **Death:** a second mask texture with the cracks. For the split, cut a copy of the mask down the middle and pull the halves apart from 128. From 140 to 236 the body goes from the feet up and leaves black flakes and smoke.
+- **Voidheart_VFX.fbx:** the pictures, the stones and slabs, and the two halves of the broken mask. Import it once.
+- **Voidheart_VFX_Scripts.rbxm:** the scripts and the particle emitters. They play the effects of each move at the frames of the animation files.
+
+| Move | What plays |
+|---|---|
+| Entrance | A rift with white edges opens behind the boss. Each part of the body shows once it is through |
+| Claw Swipes | Four marks that follow the finger bones, then dust and stones from the last blow |
+| Ground Smash, Leap Slam, Charge | Floor warning, slabs, stones, dust, cracks, a ring, a black star on the hit |
+| Grab | Claw marks, and stones and dust at the throw |
+| Cero | A red ball from frame 34, the beam from 84 to 133, flames along it, a molten trench that goes dark by 236 |
+| Roar | Rings of air from the mouth, a ring on the floor, dust |
+| Death | The mask cracks at 0, 46 and 86 and splits at 128. The body goes from the feet up, from 152 to 236 |
+| Walk, Run | Dust at each step |
+
+The effects are for looks only. Damage and the movement of the boss belong in your own server script. `VFX.TravelAt("LeapSlam", seconds)` and `VFX.TravelAt("Charge", seconds)` give the distance the boss should have moved.
 
 ## Bones
 
