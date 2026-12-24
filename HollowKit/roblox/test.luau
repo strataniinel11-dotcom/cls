@@ -62,6 +62,9 @@ end)
 local isClient = false
 r.implementMethod("RunService", "IsStudio", function() return true end)
 r.implementMethod("RunService", "IsServer", function() return not isClient end)
+r.implementMethod("RunService", "IsClient", function() return isClient end)
+r.implementMethod("ContentProvider", "PreloadAsync", function(_, l) check(#l > 0, "nothing to preload") end)
+r.implementMethod("AnimationTrack", "Play", function() end)
 local steps = {}
 r.implementMethod("RunService", "BindToRenderStep", function(_, _, _, f) table.insert(steps, f) end)
 r.implementMethod("RemoteEvent", "FireAllClients", function(i, ...) signalOf(i, "OnClientEvent"):Fire(...) end)
@@ -99,7 +102,8 @@ r.implementMethod("ParticleEmitter", "Emit", function(e, n)
 	table.insert(emits, describe({ e = e, n = n, f = frameNow }))
 end)
 local registered = 0
-r.implementMethod("KeyframeSequenceProvider", "RegisterKeyframeSequence", function() registered += 1 return "rbxassetid://9" .. registered end)
+r.implementProperty("Folder", "ChildAdded", function(i) return signalOf(i, "ChildAdded") end)
+r.implementMethod("AnimationClipProvider", "RegisterAnimationClip", function() registered += 1 return "rbxassetid://9" .. registered end)
 local warned = {}
 local env
 local loaded = {}
@@ -125,6 +129,8 @@ env = {
 local folder = r.deserializeModel(fs.readFile(A[1]))[1]
 folder.Parent = game:GetService("ReplicatedStorage")
 local pics = folder.Assets.Pictures
+local house, bystander = Inst.new("Model"), Inst.new("Part")
+house.Name, bystander.Parent, house.Parent = "House", house, workspace
 if FLAG ~= "nopics" then
 	local fbx = Inst.new("Model")
 	fbx.Name = folder.Name
@@ -138,7 +144,12 @@ if FLAG ~= "nopics" then
 		p.Name, p.Size = n, V3.new(2, 2, 2)
 		p.Parent = fbx
 	end
-	fbx.Parent = workspace
+	fbx.Parent = house -- imported while a house was selected
+	local o = Inst.new("Model")
+	o.Name = "Other_VFX"
+	local t = Inst.new("MeshPart")
+	t.Name, t.TextureID, t.Parent = "Tex_ShockRing", "rbxassetid://pic/wrong", o
+	o.Parent = workspace
 end
 local B = serde.decode("json", fs.readFile(A[2]))
 local model, bone, pose = Inst.new("Model"), {}, {}
@@ -168,24 +179,38 @@ r.implementProperty("Bone", "TestPose", function(b)
 	end
 	return PLACE * CF.new(q[1] * SCALE, q[2] * SCALE, q[3] * SCALE, q[4], q[5], q[6], q[7], q[8], q[9], q[10], q[11], q[12]) * CF.Angles(i, 0.3 * i, 0)
 end)
-r.implementMethod("Animator", "GetPlayingAnimationTracks", function() return {} end)
+local now = {}
+r.implementMethod("Animator", "GetPlayingAnimationTracks", function() return now end)
 local saves = Inst.new("KeyframeSequence")
 saves.Name = "VoidGoliath_Cero"
 saves.Parent = game:GetService("ServerStorage")
+local wrong = Inst.new("KeyframeSequence")
+wrong.Name = "Hexcrawler_Idle"
+wrong.Parent = game:GetService("ServerStorage")
 load(folder.Server)
 if FLAG ~= "nopics" then
-	check(folder.Animations.Cero.AnimationId ~= "", "saved animation was not found")
+	check(folder.Clips:FindFirstChild("Cero") and #folder.Clips:GetChildren() == 1, "saved animation: only this creature's")
+	check(house.Parent ~= nil and bystander.Parent == house and #house:GetChildren() == 1, "the map was touched")
 	for _, v in pics:GetChildren() do
-		check(v.Value ~= "", "picture not linked " .. v.Name)
+		check(v.Value == "rbxassetid://pic/" .. v.Name, "picture not linked " .. v.Name)
 	end
 	check(#folder.Assets.Meshes:GetChildren() == 5, "meshes")
-	check(workspace:FindFirstChild(folder.Name) == nil, "sheets still in the world")
+	check(house:FindFirstChild(folder.Name) == nil and workspace:FindFirstChild("Other_VFX") ~= nil, "sheets still in the world")
 end
 isClient = true
 load(folder.Client)
 local Engine, Data = env.require(folder.Engine), env.require(folder.Moves)
 check(#gui:GetDescendants() > 30, "test buttons")
-check(#steps == 1, "render step")
+check(#steps == 2, "render step")
+if FLAG ~= "nopics" then
+	check(folder.Animations.Cero.AnimationId ~= "", "saved animation was not found")
+end
+local stood = cam.CFrame
+local both = { function(dt)
+	steps[2]()
+	check(cam.CFrame == stood, "shake left in the camera")
+	steps[1](dt)
+end }
 for i, n in Data.order do
 	folder.Animations[n].AnimationId = "rbxassetid://77" .. i
 end
@@ -217,7 +242,7 @@ local function seen()
 	end
 	local n = 0
 	for _, d in w:GetDescendants() do
-		if d:IsA("BasePart") and d.CFrame.Position.Y > -1000 and d.Transparency < 0.995 then
+		if d:IsA("BasePart") and d.CFrame.Position.Y < 10000 and d.Transparency < 0.995 then
 			local s = d.Size
 			check(s.X > 0 and s.Y > 0 and s.Z > 0 and s.X == s.X and math.max(s.X, s.Y, s.Z) < 2048, "size " .. d.Name .. tostring(s))
 			local p = d.CFrame.Position
@@ -258,7 +283,7 @@ for _, name in want do
 	local long = Data.Tracks.clips[name].frames
 	local loop = Data.Tracks.clips[name].loop
 	table.clear(emits)
-	local track = { TimePosition = 0, IsPlaying = true, WeightCurrent = 1, Animation = folder.Animations[name] }
+	local track = { TimePosition = 0, IsPlaying = true, WeightCurrent = 1, Looped = loop, Stopped = { Once = function() end }, Animation = folder.Animations[name] }
 	if FLAG == "noanim" or FLAG == "part" then
 		local to = model
 		if FLAG == "part" then
@@ -287,7 +312,7 @@ for _, name in want do
 			pose = {}
 		end
 		local t = os.clock()
-		steps[1](1 / 60)
+		both[1](1 / 60)
 		slow = math.max(slow, os.clock() - t)
 		if not quick or f % 10 == 0 then
 			local o, n = seen()
@@ -300,7 +325,7 @@ for _, name in want do
 	end
 	-- after the move nothing may be left behind
 	for _ = 1, 700 do
-		steps[1](1 / 60)
+		both[1](1 / 60)
 	end
 	local _, left = seen()
 	local a, b = Engine.counts()
@@ -322,6 +347,70 @@ for _, name in want do
 	if not quick then
 		fs.writeFile(A[3] .. "/" .. name .. ".json", serde.encode("json", { frames = out, bursts = emits, scale = SCALE }))
 	end
+end
+-- behaviour between moves
+if not FLAG or FLAG == "" then
+	pose = {}
+	local function track(name, prio)
+		local ends = {}
+		return { TimePosition = 0, IsPlaying = true, WeightCurrent = 1, Looped = Data.Tracks.clips[name].loop, Priority = r.Enum.AnimationPriority[prio], Animation = folder.Animations[name], Stopped = { Once = function(_, f) table.insert(ends, f) end }, ends = ends }
+	end
+	local idle, walk = track("EnragedIdle", "Idle"), track("Walk", "Movement")
+	local function run(n)
+		for _ = 1, n do
+			both[1](1 / 60)
+		end
+		return select(2, seen())
+	end
+	local fire = signalOf(animator, "AnimationPlayed")
+	now = { idle }
+	fire:Fire(idle)
+	check(run(20) > 5, "idle shows nothing")
+	now = { idle, walk }
+	fire:Fire(walk)
+	run(20)
+	walk.IsPlaying, now = false, { idle }
+	for _, f in walk.ends do
+		f()
+	end
+	check(run(30) > 5, "idle did not come back after the walk")
+	cam.CFrame = CF.new(3000, 12, 60)
+	stood = cam.CFrame
+	run(200)
+	check(select(2, seen()) == 0, "drawn although far away")
+	cam.CFrame = CF.new(0, 12, 60)
+	stood = cam.CFrame
+	check(run(20) > 5, "not drawn again when near")
+	local death = track("Death", "Action")
+	fire:Fire(death)
+	for i = 1, 269 do
+		death.TimePosition = i / 60
+		run(1)
+	end
+	death.IsPlaying = false
+	run(700)
+	check(select(2, seen()) == 0, "something floats over the vanished body")
+	check(hidden[rootPart] == 1, "body came back after Death")
+	fire:Fire(track("Flinch", "Action"))
+	run(2)
+	check((hidden[rootPart] or 0) == 0, "body stays hidden in the next move")
+	-- from a server script, with an animation that is only saved: the client has to play it, and only one track is made
+	local made, played = 0, 0
+	r.implementMethod("Animator", "LoadAnimation", function(_, an) made += 1 return { IsPlaying = false, TimePosition = 0, WeightCurrent = 1, Animation = an, Play = function() played += 1 end, Stop = function() end } end)
+	local id = folder.Animations.Cero.AnimationId
+	local Play = env.require(folder.Play)
+	local got
+	signalOf(folder.Remote, "OnClientEvent"):Connect(function(_, _, _, alone) got = alone end)
+	isClient, folder.Animations.Cero.AnimationId = false, ""
+	Play(model, "Cero", { silent = true })
+	check(got == false, "silent still asks for an animation")
+	Play(model, "Cero")
+	check(got == true, "the client was not asked to play it")
+	folder.Animations.Cero.AnimationId = id
+	Play(model, "Cero")
+	Play(model, "Cero")
+	check(got == false and made == 1 and played == 2, `tracks made {made}, played {played}`)
+	print("between moves checked")
 end
 for _, w in warned do
 	print("WARN " .. w)

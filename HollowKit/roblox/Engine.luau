@@ -16,7 +16,7 @@ local Meshes = Assets:WaitForChild("Meshes")
 
 local Engine = {}
 local TAU = math.pi * 2
-local AWAY = CFrame.new(0, -4000, 0)
+local AWAY = CFrame.new(0, 20000, 0) -- up, because the engine deletes parts that are far below the map
 
 ---------------------------------------------------------------- small maths
 local function cl(x: number, a: number?, b: number?): number
@@ -135,7 +135,7 @@ local function take(kind: string): BasePart
 	else
 		local q = Instance.new(if kind == "StonePlate" then "WedgePart" else "Part")
 		if q:IsA("Part") then
-			q.Shape = if kind == "Ball" then Enum.PartType.Ball elseif kind == "Tube" or kind == "GroundSlab" then Enum.PartType.Cylinder else Enum.PartType.Block
+			q.Shape = if kind == "Ball" then Enum.PartType.Ball elseif kind == "Tube" then Enum.PartType.Cylinder else Enum.PartType.Block
 		end
 		q.TopSurface, q.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		new = q
@@ -199,7 +199,7 @@ Engine.restFrame = restFrame
 local bones: { [Instance]: { [string]: Bone } } = setmetatable({}, { __mode = "k" }) :: any
 local function boneOf(model: Instance, name: string): Bone?
 	local list = bones[model]
-	if not list or (list[name] and not list[name].Parent) or not next(list) then
+	if not list or (list[name] and not list[name]:IsDescendantOf(model)) or not next(list) then
 		list = {}
 		for _, d in model:GetDescendants() do
 			if d:IsA("Bone") then
@@ -872,6 +872,7 @@ function Play:shaft(key: string, foot: Vector3, R: number, tall: number, head: n
 end
 
 ---------------------------------------------------------------- camera and screen, only for players who stand near
+local calm: CFrame?, shaken: CFrame? = nil, nil
 local shakes: { { at: Vector3, amount: number, frames: number, age: number, far: number } } = {}
 function Play:shake(amount: number, frames: number)
 	table.insert(shakes, { at = self.frame.Position, amount = amount * self.s, frames = frames, age = 0, far = 130 * self.s })
@@ -928,26 +929,40 @@ local function screen(df: number)
 	end
 	local cam = workspace.CurrentCamera
 	if cam and (move ~= Vector3.zero) and setting("CameraShake", true) then
-		cam.CFrame *= CFrame.new(move) * CFrame.Angles(turn.X, turn.Y, turn.Z)
+		calm = cam.CFrame
+		cam.CFrame = calm * CFrame.new(move) * CFrame.Angles(turn.X, turn.Y, turn.Z)
+		shaken = cam.CFrame
 	end
+end
+-- runs just before the camera moves: takes the shake out again, so it never adds up or turns the player's aim
+local function unshake()
+	local cam = workspace.CurrentCamera
+	if cam and shaken and calm and cam.CFrame == shaken then
+		cam.CFrame = calm
+	end
+	shaken, calm = nil, nil
 end
 
 -- hide or show the whole creature on this screen
 function Play:show(k: number)
-	if not self.parts then
+	if not self.model then
 		return
 	end
 	k = cl(k)
 	if self.shown ~= k then
 		self.shown = k
-		for _, p in self.parts do
-			p.LocalTransparencyModifier = 1 - k
+		for _, p in self.model:GetDescendants() do -- looked up each time: parts can stream in late
+			if p:IsA("BasePart") then
+				p.LocalTransparencyModifier = 1 - k
+			end
 		end
 	end
 end
 
 ---------------------------------------------------------------- playing
 local playing: { any } = {}
+local gone: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- bodies that a move left hidden
+local FAR = 450 -- studs from the camera, for a creature of normal size
 --[[ target: the Goliath model, or a part to try effects without a model.
 	anim: the AnimationTrack that plays the clip, if there is one; the effects then follow its time ]]
 function Engine.play(data: any, target: Instance, name: string, anim: any?, o: any?): any?
@@ -993,15 +1008,9 @@ function Engine.play(data: any, target: Instance, name: string, anim: any?, o: a
 	ray.FilterType = Enum.RaycastFilterType.Exclude
 	ray.FilterDescendantsInstances = out
 	self.ray = ray
-	if self.model then
-		self.parts = {}
-		for _, d in self.model:GetDescendants() do
-			if d:IsA("BasePart") then
-				table.insert(self.parts, d)
-			end
-		end
-	end
+	ray.RespectCanCollide, ray.IgnoreWater = true, true -- not on invisible zones
 	if not self.loop then
+		gone[target] = nil
 		self:show(1)
 	end
 	table.insert(playing, self)
@@ -1018,7 +1027,9 @@ function Play:stop()
 		end
 	end
 	self.kept = {}
-	if not self.move.stayHidden then
+	if self.move.stayHidden and self.f >= self.frames * 0.9 then
+		gone[self.target] = true
+	else
 		self:show(1)
 	end
 end
@@ -1059,19 +1070,24 @@ function Play:step(df: number)
 	self.tick += 1
 	local quiet = false
 	if self.loop then
-		quiet = anim ~= nil and anim.WeightCurrent < 0.5
+		quiet = gone[self.target] == true or (anim ~= nil and anim.WeightCurrent < 0.5)
 		for _, q in playing do
 			quiet = quiet or (q ~= self and q.target == self.target and not q.over and not q.loop)
 		end
+	end
+	self.frame, self.s = Engine.base(self.target, self.data.Rig)
+	local cam = workspace.CurrentCamera
+	if cam and (cam.CFrame.Position - self.frame.Position).Magnitude > FAR * math.max(self.s, 0.5) and not self.move.hides then
+		quiet = true -- too far away to be seen
 	end
 	if quiet or (self.tick == 1 and f > 12) then
 		self.last = f -- nothing of what was missed is played late
 	end
 	if quiet then
 		self:sweepKept()
+		self:finish(f)
 		return
 	end
-	self.frame, self.s = Engine.base(self.target, self.data.Rig)
 	for _, e in self.move.events or {} do
 		local from, to, every = e[1], e[1], 1
 		if type(from) == "table" then
@@ -1099,8 +1115,11 @@ function Play:step(df: number)
 	end
 	self:sweepKept()
 	self.last = f
-	-- without an animation nobody says when a walk ends, so it stops after two rounds
-	if not anim and (if self.loop then self.now >= self.frames * 2 else f >= self.frames) then
+	self:finish(f)
+end
+-- without an animation nobody says when a walk ends, so it stops after two rounds
+function Play:finish(f: number)
+	if not self.anim and (if self.loop then self.now >= self.frames * 2 else f >= self.frames) then
 		self:stop()
 	end
 end
@@ -1150,6 +1169,7 @@ function Engine.start()
 	if not connected then
 		connected = true
 		RunService:BindToRenderStep(Folder.Name, Enum.RenderPriority.Camera.Value + 1, Engine.step)
+		RunService:BindToRenderStep(Folder.Name .. "_Calm", Enum.RenderPriority.Camera.Value - 1, unshake)
 	end
 end
 function Engine.counts(): (number, number)

@@ -14,6 +14,9 @@
 		VFX(model, "Cero")
 		VFX(model, "Devour", { prey = character })
 
+	Not published yet? Animations saved in this place (named NAME_Cero or Cero) are found by themselves while you test in Studio.
+	With StreamingEnabled, set ModelStreamingMode of the creature to Atomic.
+
 	CHANGE THE LOOK
 	Assets > Particles: the particles.   Moves: what happens on which frame.
 	Attributes on the folder: Quality (0.2 to 1), CameraShake, ScreenEffects, Warnings, TestButtons.

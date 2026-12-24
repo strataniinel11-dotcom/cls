@@ -153,7 +153,7 @@ Moves.Walk = {
 		{ 0, function(p) step(p, walk[1], 11, 7, 2.6, 5) p:shake(0.14, 10) end },
 		{ 54, function(p) step(p, walk[2], 11, 7, 2.6, 5) p:shake(0.14, 10) end },
 		{ { 6, 102, 12 }, function(p, q)
-			local h = Tracks.hem[4 + (q / 12) % 3] or Tracks.hem[4]
+			local h = Tracks.hem[4 + (q // 12) % 3] or Tracks.hem[4]
 			p:puff("Dust", p:at(h.X, 0.5, h.Z), p:dir(0, 0.2, -1), 2, { size = 1.8, speed = 2.5, life = 0.8, alpha = 0.4, color = RGB(196, 188, 172), spread = 40 })
 		end },
 	},
@@ -187,6 +187,7 @@ Moves.Stagger = {
 	},
 }
 Moves.Death = {
+	hides = true,
 	stayHidden = true, -- the body is ash at the end. Remove the model after the clip
 	events = {
 		{ 0, function(p, q) hurt(p, q, 20) p:shake(0.25, 12) end },
@@ -224,6 +225,7 @@ Moves.Death = {
 ---------------------------------------------------------------- Garganta Arrival: walks out of a tear
 local GZ = -8.5
 Moves.GargantaArrival = {
+	hides = true, -- fades the body, so it also runs far away
 	events = {
 		{ 28, function(p)
 			p:dust(0, GZ + 2, 22, 7, 12, 3, { life = 78, alpha = 0.8 })
@@ -642,6 +644,7 @@ local function dropRing(t) -- the wave that has to be jumped
 	return 6 + 24 * (1 - (1 - cl(t / 32)) ^ 1.7)
 end
 Moves.GargantaDrop = {
+	hides = true,
 	events = {
 		{ 24, function(p) p:dust(0, GZ + 2, 18, 7, 9, 2.6, { life = 66, alpha = 0.75 }) end },
 		{ { 28, 96, 4 }, function(p, q) gasp(p, q, 0, 8, GZ, 11) end },

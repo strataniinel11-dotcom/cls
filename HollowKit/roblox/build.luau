@@ -36,7 +36,7 @@ root:SetAttribute("MeshNames", "StonePlate,StoneShard,GroundSlab,TearSlab,Tongue
 
 new("ModuleScript", { Name = "Moves", Source = fs.readFile(dir .. "/src/Moves.luau") }, root)
 new("ModuleScript", { Name = "Tracks", Source = fs.readFile(dir .. "/src/Tracks.luau") }, root)
-for _, m in { "Engine", "Play", "TestButtons" } do
+for _, m in { "Engine", "Play", "Animate", "TestButtons" } do
 	new("ModuleScript", { Name = m, Source = fs.readFile(KIT .. m .. ".luau") }, root)
 end
 new("Script", { Name = "Server", Source = fs.readFile(KIT .. "Server.server.luau"), RunContext = E.RunContext.Server }, root)
@@ -44,6 +44,7 @@ new("Script", { Name = "Client", Source = fs.readFile(KIT .. "Client.client.luau
 new("RemoteEvent", { Name = "Remote" }, root)
 new("ModuleScript", { Name = "ReadMe", Source = (fs.readFile(KIT .. "ReadMe.luau"):gsub("NAME", name)) }, root)
 
+new("Folder", { Name = "Clips" }, root)
 local anims = new("Folder", { Name = "Animations" }, root)
 for _, f in fs.readDir(dir .. "/../animations") do
 	local n = f:match("^" .. creature .. "_(.+)%.fbx$")

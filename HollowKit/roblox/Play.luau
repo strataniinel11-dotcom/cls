@@ -13,39 +13,16 @@ local RunService = game:GetService("RunService")
 local Folder = script.Parent
 local Remote = Folder:WaitForChild("Remote")
 
-local function animate(model: Instance, name: string): AnimationTrack?
-	local list = Folder:FindFirstChild("Animations")
-	local a = list and list:FindFirstChild(name)
-	local host = model:FindFirstChildWhichIsA("AnimationController", true) or model:FindFirstChildWhichIsA("Humanoid", true)
-	if not a or not a:IsA("Animation") or a.AnimationId == "" or not host then
-		return nil
-	end
-	local animator = host:FindFirstChildOfClass("Animator")
-	if not animator then
-		animator = Instance.new("Animator")
-		animator.Parent = host
-	end
-	local ok, track = pcall(function()
-		return (animator :: Animator):LoadAnimation(a)
-	end)
-	if not ok then
-		return nil
-	end
-	local loop = name:find("Idle") ~= nil or name == "Walk" or name == "Run"
-	track.Looped = loop
-	track.Priority = if name:find("Idle") then Enum.AnimationPriority.Idle elseif loop then Enum.AnimationPriority.Movement else Enum.AnimationPriority.Action
-	track:Play(if loop then 0.25 else 0.08)
-	return track
-end
+local Animate = require(Folder:WaitForChild("Animate"))
 
 return function(model: Instance, name: string, o: { prey: Instance?, silent: boolean? }?): AnimationTrack?
 	local track = nil
 	if not (o and o.silent) then
-		track = animate(model, name)
+		track = Animate.animate(model, name)
 	end
 	local prey = o and o.prey or nil
 	if RunService:IsServer() then
-		Remote:FireAllClients(model, name, prey)
+		Remote:FireAllClients(model, name, prey, track == nil and not (o and o.silent))
 	else
 		local Engine = require(Folder:WaitForChild("Engine")) :: any
 		Engine.start()

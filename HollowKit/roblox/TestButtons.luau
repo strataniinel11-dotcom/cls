@@ -8,6 +8,11 @@ return function(Engine: any, Data: any)
 	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = Folder.Name .. "_Test", false, 50
 	local list = Instance.new("Frame")
 	list.AnchorPoint, list.Position = Vector2.new(0, 0.5), UDim2.new(0, 12, 0.5, 0)
+	local others = 0
+	for _, g in player:WaitForChild("PlayerGui"):GetChildren() do
+		others += if g.Name:match("_Test$") then 1 else 0
+	end
+	list.Position += UDim2.fromOffset(others * 156, 0)
 	list.Size, list.AutomaticSize = UDim2.fromOffset(148, 0), Enum.AutomaticSize.Y
 	list.BackgroundColor3, list.BorderSizePixel = Color3.fromRGB(22, 21, 26), 0
 	list.Parent = gui
