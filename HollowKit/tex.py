@@ -33,3 +33,15 @@ rg=np.random.default_rng(3); sh=np.zeros((1024,512))
 for k in range(4):
     yy=(np.arange(256)+.5)/256; p=np.cumsum(rg.normal(0,1,17)); p-=np.linspace(p[0],p[-1],17); p=p/abs(p).max()*.30; c0=np.interp(yy*16,np.arange(17),p); X=(np.arange(512)+.5)/512; dd=abs(yy[None]*0+0); b=np.zeros((256,512)); cx=np.interp(X*16,np.arange(17),p)*.8+.5; D=abs(yy[:,None]-cx[None]); b=np.exp(-(D/.018)**2)+.35*np.exp(-(D/.07)**2); sh[k*256:k*256+256]=b*np.sin(np.pi*X)[None]**.35
 out('Lightning_1x4',W,sh)
+
+# garganta: 16 stages of the tear opening, standing upright. negacion: the wall of the light shaft
+def garganta(op,S=512,n=28,seed=.37,H=18.5):
+    U_,V_=grid(S,S); qx=((1-V_)*2-1)*1.05; qy=(U_*2-1)*1.10; px=.13/H*1.5; sd_=seed
+    def jaw(side,sd,k):
+        X=(qx*1.02+1)*.5*n+sd; X=X+.42*np.sin(X*1.9+sd*3)+.25*np.sin(X*4.3+sd_*5); i=np.floor(X); fx=X%1; a=tx(i*.117+side*.43+sd,0*X+sd_*.7+sd,2); b=tx(i*.271+side*.19+sd,0*X+sd_+.6,1); cx=(i+.5-sd)/n*2-1; env=np.maximum(0,1-cx*cx*.98)**.74; o1=np.clip(op*1.28-.28*b,0,1); return env*o1*(.6+.62*(a-.25))*k-.10*env*ss(.30,.5,abs(fx-.5))*o1+(fx-.5)*.4*(b-.5)*env*o1,i
+    s=(qy>=0)*1.; bow=.05*np.sin(qx*3+sd_*6)*(1-qx*qx); y_=abs(qy-bow); a,i1=jaw(s,0.,1.); b,i2=jaw(s,7.3,.74); a=a-y_; b=b-y_; w=2.4/S; hole=ss(-w,w,a); deep=ss(-w,w,b); g=tx(qx*2.2+s*.3,qy*.35)
+    lip=np.array([.011,.011,.016])*((.55+.9*g)*(.7+.6*tx(i2*.31,0*g+.2,2)))[...,None]+np.array([.035,.035,.046])*((1-ss(0,.035,-b))*(b<0)*(.4+g))[...,None]; inn=np.broadcast_to(np.array([.0022,.002,.0036]),lip.shape); c=mix(lip,inn,deep) if 0 else lip*(1-deep[...,None])+inn*deep[...,None]
+    edge=(1-ss(px*.35,px*1.6,abs(a)))*(op>.004); shade=ss(-.10,0,a)*(1-hole)*ss(0,.25,op)*.42; col=np.array([1.3,1.25,1.4]); al=np.maximum(hole,np.maximum(edge*.95,shade)); c=c*hole[...,None]+col*(edge*.46*(.55+.6*g))[...,None]
+    ax=abs(qx)+(abs(qx)>1)*9; z=bow+.05*np.sin(qx*17+sd_*9)*(1-ax)+.02*np.sin(qx*43); line=(1-ss(px*.3,px*1.5,abs(qy-z)))*(ax<.25+.75*min(1,op*14))*(1-hole)*(1-ss(.06,.4,np.float64(op))); return c+col*line[...,None]*.8,np.maximum(al,line)
+G_=[garganta(max(.012,1-(1-k/15)**3) if k else .012) for k in range(16)]; out('GargantaOpen_4x4',np.vstack([np.hstack([G_[r_*4+c_][0] for c_ in range(4)]) for r_ in range(4)]),np.vstack([np.hstack([G_[r_*4+c_][1] for c_ in range(4)]) for r_ in range(4)]))
+w,h=1024,1024; x2,y2=grid(w,h); s=tx(x2*5,y2,2); m=tx(x2*2+.3,y2,1); k=ss(.60,.92,s)*.55+m*.25+.12; out('NegacionShaft_tile',np.array([1.95,1.45,.52])*(.55+.9*k)[...,None],np.clip(k*.75,0,1))

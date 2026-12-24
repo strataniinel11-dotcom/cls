@@ -5,7 +5,7 @@ span=lambda v:f'{v[0]} growing to {v[1]}' if isinstance(v,list) else f'{v:g}'
 def hb(a,b,k,*p):
     if k=='box': return f'Box: {span(p[0])} to {span(p[1])} ahead, {p[2]:g} to {p[3]:g} across, {span(p[4])} to {span(p[5])} high'
     if k=='cyl': return f'Cylinder: centre {p[0]:g} ahead, {p[1]:g} to its left, radius {span(p[2])}, height {p[3]:g}'
-    if k=='ring': return f'Ring on the ground: centre {p[0]:g} ahead, radius {span(p[1])}, {p[2]:g} high. Jump over it'
+    if k=='ring': return f'Ring on the ground: centre {p[0]:g} ahead{(", %g to its left"%p[4]) if len(p)>4 and p[4] else ""}, radius {span(p[1])}, {p[2]:g} high. Jump over it'
     if k=='tip': return f'Sphere of radius {p[1]:g} that follows `{m.tips[p[0]][0]}`'
     return 'Sphere that follows the projectile'
 CL=dict(s='startup',a='active',l='hold',r='recovery'); L=lambda i:m.k.out[i]['N']
